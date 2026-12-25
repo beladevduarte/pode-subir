@@ -20,9 +20,16 @@ const pintaMov = () => { raiz.classList.toggle('parado', !mov); bMov.setAttribut
 bMov.onclick = () => { mov = !mov; guarda.por('mov', mov); pintaMov(); cena.pede(); };
 pintaMov();
 
+/* tema: escuro por padrão; a escolha fica guardada neste navegador */
+const bTema = $('#tema');
+const pintaTema = claro => { raiz.classList.toggle('claro', claro); $('span', bTema).textContent = claro ? 'Tema escuro' : 'Tema claro'; bTema.setAttribute('aria-label', claro ? 'Mudar para o tema escuro' : 'Mudar para o tema claro'); $('meta[name=theme-color]').content = claro ? '#ffffff' : '#18191b'; };
+bTema.onclick = () => { const claro = !raiz.classList.contains('claro'); guarda.por('tema', claro ? 'claro' : 'escuro'); pintaTema(claro); cena.pede(); };
+pintaTema(guarda.ler('tema') === 'claro');
+const cores = t => `--escuro:${t.cor};--claro:${t.claro};--base:${t.base};--sobre:${t.sobre || '#ffffff'}`;
+
 // sem WebGL, a peça vira desenho e o tabuleiro vira lista
 let cena = { pede() {}, tabuleiro() { $('#tabuleiro').classList.add('lista-simples'); }, peca(el, id) { el.innerHTML = icone(id); } };
-try { cena = criaCena(TRILHAS, () => mov, id => { location.hash = `#/trilha/${id}`; }); } catch { /* segue sem 3D */ }
+try { cena = criaCena(TRILHAS, () => mov, () => raiz.classList.contains('claro'), id => { location.hash = `#/trilha/${id}`; }); } catch { /* segue sem 3D */ }
 
 /* progresso */
 let notas = guarda.ler('notas') || {};
@@ -188,7 +195,7 @@ function caderno() {
   app.innerHTML = `<header class="topo"><div class="wrap"><h1 tabindex="-1">Caderno de revisão</h1></div></header><div class="wrap fase">
 <p class="lead">${minhas.length ? `${minhas.length} de ${TODAS.length} regras reunidas. Use antes de aprovar um código de verdade.` : 'Cada fase concluída guarda aqui uma regra e um pedido pronto para a IA.'}</p>
 <div class="botoes">${minhas.length ? '<button class="btn pri" id="copia">Copiar tudo</button>' : `<a class="btn pri" href="${link(TODAS[0])}">Jogar a primeira fase</a>`}${minhas.length || curso.tem() ? '<button class="btn" id="zera">Apagar progresso</button>' : ''}</div>
-${TRILHAS.map(t => { const fs = t.fases.filter(f => f.id in notas); return fs.length ? `<section class="folha"><h2 style="color:${t.cor}">${icone(t.id)}${t.nome}</h2><ul>${fs.map(f => `<li><b>${esc(f.regra)}</b><p>${esc(f.peca)}</p></li>`).join('')}</ul></section>` : ''; }).join('')}</div>`;
+${TRILHAS.map(t => { const fs = t.fases.filter(f => f.id in notas); return fs.length ? `<section class="folha" style="${cores(t)}"><h2>${icone(t.id)}${t.nome}</h2><ul>${fs.map(f => `<li><b>${esc(f.regra)}</b><p>${esc(f.peca)}</p></li>`).join('')}</ul></section>` : ''; }).join('')}</div>`;
   $('#copia')?.addEventListener('click', e => copia(e.target, minhas.map(f => `[ ] ${f.regra}\n    ${f.simples ? 'Recado' : 'Pedido'}: ${f.peca}`).join('\n\n')));
   $('#zera')?.addEventListener('click', e => {
     if (e.target.dataset.certeza) { notas = {}; guarda.por('notas', notas); curso.zera(); caderno(); foca(); } else { e.target.dataset.certeza = 1; e.target.textContent = 'Toque de novo para apagar jogo e curso'; }
@@ -218,7 +225,7 @@ function abre() {
   casa.hidden = !!interna; app.hidden = !interna; 
   // cada parte usa as cores do seu símbolo; o curso usa as da linguagem escolhida
   const tom = interna && (t || (aprende && TRILHAS[curso.lingua() === 'cs' ? 1 : 0]));
-  raiz.style.setProperty('--cor', tom ? tom.cor : '#ffffff'); raiz.style.setProperty('--base', tom ? tom.base : '#33363b'); raiz.style.setProperty('--sobre', tom?.sobre || '#ffffff');
+  raiz.style.cssText = tom ? cores(tom) : '';
   $$('nav [data-rota]').forEach(a => a.classList.toggle('on', a.dataset.rota === (aprende ? 'programar' : tipo === 'fase' ? 'trilha' : interna ? tipo : '')));
   document.title = interna ? `${aprende ? aprende[0] : f ? f.t : t ? t.nome : 'Caderno'} | Pode Subir?` : TITULO;
   if (!interna) {
@@ -232,7 +239,7 @@ function abre() {
 }
 function progressoCasa() {
   for (const t of TRILHAS) { const n = feitas(t), el = $(`[data-prog="${t.id}"]`); if (el) el.textContent = n ? `${n} de ${t.fases.length} concluídas` : `${t.fases.length} fases`; }
-  $('#atalhos').innerHTML = TRILHAS.map(t => `<li style="--cor:${t.cor};--base:${t.base};--sobre:${t.sobre || '#ffffff'}"><a href="#/trilha/${t.id}" aria-label="${t.nome}: ${feitas(t)} de ${t.fases.length} fases concluídas"><b>${t.nome}</b><span>${feitas(t)} de ${t.fases.length}</span></a></li>`).join('');
+  $('#atalhos').innerHTML = TRILHAS.map(t => `<li style="${cores(t)}"><a href="#/trilha/${t.id}" aria-label="${t.nome}: ${feitas(t)} de ${t.fases.length} fases concluídas"><b>${t.nome}</b><span>${feitas(t)} de ${t.fases.length}</span></a></li>`).join('');
   cena.tabuleiro($('#tabuleiro'), $$('#atalhos li'), notas);
   const prox = TODAS.find(f => !(f.id in notas));
   if (Object.keys(notas).length && prox) { const b = $('#comecar'); b.textContent = 'Continuar revisando'; b.href = link(prox); }
@@ -240,6 +247,6 @@ function progressoCasa() {
   if (c.feitos) { p.textContent = c.prox ? 'Continuar o curso' : 'Rever o curso'; p.href = c.prox ? c.link(c.prox) : '#/programar'; }
   if (!$('#demo .editor')) curso.experimenta($('#demo'), curso.exemplo());
 }
-for (const s of $$('.setor')) { const t = TRILHAS.find(x => x.id === s.dataset.t); s.style.cssText = `--cor:${t.cor};--base:${t.base};--sobre:${t.sobre || '#ffffff'}`; s.insertAdjacentHTML('afterbegin', icone(t.id)); }
+for (const s of $$('.setor')) { const t = TRILHAS.find(x => x.id === s.dataset.t); s.style.cssText = cores(t); s.insertAdjacentHTML('afterbegin', icone(t.id)); }
 addEventListener('hashchange', abre);
 abre(); pintaNivel();

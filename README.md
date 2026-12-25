@@ -14,6 +14,8 @@ O código roda em um interpretador próprio (`fonte/programar/motor.js`), que co
 
 A IA entrega um código que funciona e garante que está pronto. Quem joga lê, investiga e decide se vai para produção. Depois vê a consequência, a correção e um pedido melhor para fazer à IA. Algumas fases têm código correto, e barrar à toa também custa pontos.
 
+No curso, o botão "Passo a passo" mostra o código rodando linha por linha, com o valor de cada variável. A página tem tema escuro e claro, e a escolha fica guardada no navegador.
+
 ## Trilhas
 
 | Trilha | Fases | Temas |

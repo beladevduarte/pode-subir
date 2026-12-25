@@ -7,19 +7,19 @@ import { csharp } from '@codemirror/legacy-modes/mode/clike';
 import { tags as t } from '@lezer/highlight';
 
 const cores = HighlightStyle.define([
-  { tag: [t.keyword, t.modifier, t.controlKeyword, t.bool, t.null, t.self], color: '#569cd6' },
-  { tag: [t.string, t.character], color: '#ce9178' }, { tag: t.number, color: '#b5cea8' }, { tag: t.comment, color: '#7fb069' },
-  { tag: [t.typeName, t.className, t.standard(t.typeName)], color: '#4ec9b0' },
+  { tag: [t.keyword, t.modifier, t.controlKeyword, t.bool, t.null, t.self], color: 'var(--k)' },
+  { tag: [t.string, t.character], color: 'var(--s)' }, { tag: t.number, color: 'var(--n)' }, { tag: t.comment, color: 'var(--c)' },
+  { tag: [t.typeName, t.className, t.standard(t.typeName)], color: 'var(--t)' },
 ]);
 const tema = EditorView.theme({
-  '&': { color: '#e8e8e8', backgroundColor: 'transparent' },
+  '&': { color: 'var(--ink)', backgroundColor: 'transparent' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.75' },
-  '.cm-content': { padding: '14px 0', caretColor: '#e8e8e8' }, '.cm-line': { padding: '0 16px 0 8px' },
-  '.cm-gutters': { backgroundColor: 'transparent', color: '#8a8f98', border: '0' }, '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 14px' },
-  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: '#ffffff08' }, '.cm-cursor': { borderLeftColor: '#e8e8e8' },
-  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { backgroundColor: '#264f78' },
-  '&.cm-focused .cm-matchingBracket': { backgroundColor: '#ffffff30', outline: '0' },
+  '.cm-content': { padding: '14px 0', caretColor: 'var(--ink)' }, '.cm-line': { padding: '0 16px 0 8px' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--num)', border: '0' }, '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 14px' },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--leve)' }, '.cm-cursor': { borderLeftColor: 'var(--ink)' },
+  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { backgroundColor: 'var(--selecao)' },
+  '&.cm-focused .cm-matchingBracket': { backgroundColor: 'var(--s3)', outline: '0' },
   '.linha-erro': { backgroundColor: '#f1485038', boxShadow: 'inset 3px 0 #ff6b70' },
 }, { dark: true });
 

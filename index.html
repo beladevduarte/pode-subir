@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Saira:wdth,wght@75..125,500..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
+<script>try { if (localStorage.getItem('ps-tema') === '"claro"') document.documentElement.classList.add('claro'); } catch (e) { /* sem armazenamento */ }</script>
 </head>
 <body>
 <a class="pular" href="#trilhas">Ir para as trilhas</a>
@@ -27,6 +28,7 @@
   <div class="links"><a href="#/programar" data-rota="programar">Programar</a><a href="#trilhas" data-rota="trilha">Revisar</a><a href="#/caderno" data-rota="caderno">Caderno</a></div>
   <a id="nivel" href="#/caderno"></a>
   <button id="mov" aria-pressed="false" aria-label="Movimento da página"><i></i><span>Ligar movimento</span></button>
+  <button id="tema"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor"/></svg><span>Tema claro</span></button>
 </nav>
 <p id="aviso" role="status"></p>
 

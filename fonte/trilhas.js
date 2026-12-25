@@ -22,14 +22,14 @@ const familia = { ...vida, sim: 'É seguro', nao: 'É golpe', marca: 'Toque no q
 golpes.forEach((f, i) => { f.id = `golpes-${i + 1}`; f.simples = true; f.palavras = familia; });
 
 export const TRILHAS = [
-  { id: 'java', nome: 'Java', cor: '#f89820', base: '#2f6690', resumo: 'Permissão, dinheiro, datas, transações, concorrência e testes que provam alguma coisa.', palavras: codigo, fases: [...java, ...maisjava] },
-  { id: 'dotnet', nome: 'C# e .NET', cor: '#d08fe0', base: '#5a2ca0', resumo: 'Entity Framework, dados de entrada, async, permissões, desempenho e regras sem repetição.', palavras: codigo, fases: [...dotnet, ...maisdotnet] },
-  { id: 'limpo', nome: 'Código limpo', cor: '#a6e22e', base: '#45661a', resumo: 'Nomes, comentários, efeitos escondidos, refatoração segura, arquitetura e leitura de erros.', palavras: codigo, fases: [...limpo, ...maislimpo] },
-  { id: 'kubernetes', nome: 'Kubernetes', cor: '#7aa8ff', base: '#326ce5', resumo: 'Segredos, permissões, limites, publicação sem queda, tarefas agendadas e diagnóstico de falhas.', palavras: codigo, fases: [...kubernetes, ...maiskubernetes] },
-  { id: 'linux', nome: 'Linux e terminal', cor: '#fcc624', base: '#fcc624', sobre: '#1d1f22', resumo: 'Registros, permissões, disco cheio, firewall, scripts que apagam demais e backup.', palavras: codigo, fases: [...linux, ...maislinux] },
-  { id: 'hacking', nome: 'Hacking ético', cor: '#ff7072', base: '#a8242b', resumo: 'Doze laboratórios para explorar e corrigir, e o limite que separa teste de invasão.', palavras: codigo, fases: [...hacking, ...maishacking] },
-  { id: 'criptografia', nome: 'Criptografia', cor: '#ff7ab0', base: '#96245a', resumo: 'Quebre códigos históricos e reconheça os mesmos erros no código de hoje.', palavras: codigo, fases: [...criptografia, ...maiscriptografia] },
-  { id: 'internet', nome: 'Segurança na internet', cor: '#2fd3bf', base: '#0b7468', resumo: 'Golpes por telefone, mensagem e vídeo. Depois, senhas, códigos de acesso e o que não colar no chat.', palavras: vida, fases: [...golpes, ...internet],
+  { id: 'java', nome: 'Java', cor: '#f89820', claro: '#2b5f87', base: '#2f6690', resumo: 'Permissão, dinheiro, datas, transações, concorrência e testes que provam alguma coisa.', palavras: codigo, fases: [...java, ...maisjava] },
+  { id: 'dotnet', nome: 'C# e .NET', cor: '#d08fe0', claro: '#5a2ca0', base: '#5a2ca0', resumo: 'Entity Framework, dados de entrada, async, permissões, desempenho e regras sem repetição.', palavras: codigo, fases: [...dotnet, ...maisdotnet] },
+  { id: 'limpo', nome: 'Código limpo', cor: '#a6e22e', claro: '#41611a', base: '#45661a', resumo: 'Nomes, comentários, efeitos escondidos, refatoração segura, arquitetura e leitura de erros.', palavras: codigo, fases: [...limpo, ...maislimpo] },
+  { id: 'kubernetes', nome: 'Kubernetes', cor: '#7aa8ff', claro: '#2459c4', base: '#326ce5', resumo: 'Segredos, permissões, limites, publicação sem queda, tarefas agendadas e diagnóstico de falhas.', palavras: codigo, fases: [...kubernetes, ...maiskubernetes] },
+  { id: 'linux', nome: 'Linux e terminal', cor: '#fcc624', claro: '#725400', base: '#fcc624', sobre: '#1d1f22', resumo: 'Registros, permissões, disco cheio, firewall, scripts que apagam demais e backup.', palavras: codigo, fases: [...linux, ...maislinux] },
+  { id: 'hacking', nome: 'Hacking ético', cor: '#ff7072', claro: '#a8242b', base: '#a8242b', resumo: 'Doze laboratórios para explorar e corrigir, e o limite que separa teste de invasão.', palavras: codigo, fases: [...hacking, ...maishacking] },
+  { id: 'criptografia', nome: 'Criptografia', cor: '#ff7ab0', claro: '#96245a', base: '#96245a', resumo: 'Quebre códigos históricos e reconheça os mesmos erros no código de hoje.', palavras: codigo, fases: [...criptografia, ...maiscriptografia] },
+  { id: 'internet', nome: 'Segurança na internet', cor: '#2fd3bf', claro: '#0b6c61', base: '#0b7468', resumo: 'Golpes por telefone, mensagem e vídeo. Depois, senhas, códigos de acesso e o que não colar no chat.', palavras: vida, fases: [...golpes, ...internet],
     partes: [
       ['Golpes do dia a dia', 'Para pais, avós e quem ajuda a família com o celular. Letra maior, sem termos técnicos, e conferir não custa pontos.', golpes],
       ['Senhas, links e trabalho', 'Para quem usa a internet todos os dias, em casa e no serviço.', internet],

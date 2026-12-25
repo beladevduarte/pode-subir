@@ -107,6 +107,8 @@ async function telas(p) { // telas que as outras fotos não pegam
   await vai(p, '#/fase/java/1'); await clica(p, 'Não sobe'); await foto('motivo'); await clica(p, TODAS[0].opcoes[0]); await espera(1800); await foto('barrou');
   await p.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await espera(300); await foto('licao');
   await vai(p, '#/fase/limpo/8'); await foto('erro');
+  await p.click('#tema'); await p.reload({ waitUntil: 'load' }); if (!(await p.evaluate(() => document.documentElement.classList.contains('claro')))) problemas.push('o tema claro não ficou guardado');
+  await vai(p, '#/'); await espera(700); await foto('claro'); await p.click('#tema');
   await vai(p, '#/trilha/java'); await espera(1500); await foto('trilha'); await vai(p, '#/caderno'); await foto('caderno');
 }
 const tarefas = {

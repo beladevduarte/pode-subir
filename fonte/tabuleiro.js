@@ -30,7 +30,7 @@ function placa(l, a, r, alto) {
   return new ExtrudeGeometry(s, { depth: alto, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 2 }).rotateX(-Math.PI / 2);
 }
 
-export function criaCena(trilhas, temMovimento, abre) {
+export function criaCena(trilhas, temMovimento, temaClaro, abre) {
   const tela = document.createElement('canvas'); tela.setAttribute('aria-hidden', 'true');
   const r = new WebGLRenderer({ canvas: tela, antialias: true, alpha: true });
   r.shadowMap.enabled = true; r.shadowMap.type = PCFSoftShadowMap;
@@ -101,7 +101,7 @@ export function criaCena(trilhas, temMovimento, abre) {
           v.set(0, .42, 1.58).applyMatrix4(c.g.matrixWorld).project(iso);
           rotulos[i].style.transform = `translate(${((v.x + 1) / 2 * onde.clientWidth).toFixed(1)}px, ${((1 - v.y) / 2 * onde.clientHeight).toFixed(1)}px) translate(-50%, -50%)`;
         });
-        r.render(mesa, iso);
+        chao.material.color.set(temaClaro() ? '#b4bcc6' : '#33363b'); r.render(mesa, iso);
       } else if (atual) {
         const t = mov ? (agora - desde) / 1000 : 9;
         if (mov && !arrasta && estado !== 'quebra') giro += dt * .5;
