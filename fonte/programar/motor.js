@@ -3,10 +3,20 @@
 // Tipos internos são textos: int, double, boolean, char, String, int[], List<int>, Map<String,int>, StringBuilder.
 
 export class ErroDeCodigo extends Error {
-  constructor(msg, linha, rodando = false) { super(msg); this.linha = linha; this.rodando = rodando; }
+  constructor(msg, linha, rodando = false, tipo) { super(msg); this.linha = linha; this.rodando = rodando; this.tipo = tipo; }
 }
 const falha = (msg, linha) => { throw new ErroDeCodigo(msg, linha); };
-const quebra = (msg, linha) => { throw new ErroDeCodigo(msg, linha, true); };
+const quebra = (msg, linha, tipo) => { throw new ErroDeCodigo(msg, linha, true, tipo); };
+
+// exceções que o curso conhece, cada uma com a sua mãe, e o nome de cada falha do motor
+const EXCECOES = {
+  java: { Exception: null, RuntimeException: 'Exception', IllegalArgumentException: 'RuntimeException', IllegalStateException: 'RuntimeException', ArithmeticException: 'RuntimeException', NumberFormatException: 'IllegalArgumentException', NullPointerException: 'RuntimeException', IndexOutOfBoundsException: 'RuntimeException' },
+  cs: { Exception: null, ArgumentException: 'Exception', InvalidOperationException: 'Exception', DivideByZeroException: 'Exception', FormatException: 'Exception', NullReferenceException: 'Exception', IndexOutOfRangeException: 'Exception' },
+};
+const FALHAS = {
+  java: { zero: 'ArithmeticException', formato: 'NumberFormatException', nulo: 'NullPointerException', posicao: 'IndexOutOfBoundsException' },
+  cs: { zero: 'DivideByZeroException', formato: 'FormatException', nulo: 'NullReferenceException', posicao: 'IndexOutOfRangeException' },
+};
 
 const NOMES = {
   java: { int: 'int', double: 'double', boolean: 'boolean', char: 'char', String: 'String', void: 'void', var: 'var', StringBuilder: 'StringBuilder', List: 'List', ArrayList: 'List', Map: 'Map', HashMap: 'Map' },
@@ -14,7 +24,7 @@ const NOMES = {
 };
 const CAIXAS = { Integer: 'int', Double: 'double', Boolean: 'boolean', Character: 'char', String: 'String' };
 const PRIMITIVOS = new Set(['int', 'double', 'boolean', 'char']);
-const RESERVADAS = new Set('if else for foreach while do return break continue new true false null switch class try catch throw public private static final const in'.split(' '));
+const RESERVADAS = new Set('if else for foreach while do return break continue new true false null switch class try catch throw public private static final const in this'.split(' '));
 const numero = t => t === 'int' || t === 'double' || t === 'char';
 const ehLista = t => t.startsWith('List<'), ehMapa = t => t.startsWith('Map<'), ehVetor = t => t.endsWith('[]');
 const doVetor = t => t.slice(0, -2), daLista = t => t.slice(5, -1);
@@ -55,6 +65,7 @@ function separa(codigo) {
 /* ---------- árvore ---------- */
 function monta(codigo, lang) {
   const f = separa(codigo); let i = 0;
+  const nomesClasse = new Set(f.flatMap((t, k) => (t.k === 'nome' && t.v === 'class' && f[k + 1].k === 'nome' ? [f[k + 1].v] : [])));
   const ve = v => f[i].v === v && (f[i].k === 'op' || f[i].k === 'nome');
   const come = v => ve(v) && !!++i;
   const pede = (v, dica) => {
@@ -67,8 +78,8 @@ function monta(codigo, lang) {
   function tipo(dentro) { // devolve o tipo ou null, sem consumir nada se não for um tipo
     const ini = i, t = f[i];
     if (t.k !== 'nome') return null;
-    let r = (lang === 'java' && CAIXAS[t.v]) || NOMES[lang][t.v];
-    if (!r || !Object.hasOwn({ ...NOMES[lang], ...(lang === 'java' ? CAIXAS : {}) }, t.v)) return null;
+    let r = nomesClasse.has(t.v) ? t.v : (lang === 'java' && CAIXAS[t.v]) || NOMES[lang][t.v];
+    if (!nomesClasse.has(t.v) && (!r || !Object.hasOwn({ ...NOMES[lang], ...(lang === 'java' ? CAIXAS : {}) }, t.v))) return null;
     if (dentro && lang === 'java' && PRIMITIVOS.has(t.v)) falha(`Dentro de < > o Java pede ${Object.keys(CAIXAS).find(k => CAIXAS[k] === t.v)}, e não ${t.v}.`, t.linha);
     i++;
     if (r === 'List' || r === 'Map') {
@@ -88,7 +99,7 @@ function monta(codigo, lang) {
   function expr() {
     const alvo = cond(), t = f[i];
     if (t.k === 'op' && ['=', '+=', '-=', '*=', '/=', '%='].includes(t.v)) {
-      if (alvo.k !== 'var' && alvo.k !== 'indice') falha('Só dá para guardar valor em uma variável ou posição.', t.linha);
+      if (!['var', 'indice', 'campo'].includes(alvo.k)) falha('Só dá para guardar valor em uma variável ou posição.', t.linha);
       i++; return no('atrib', t.linha, { op: t.v.slice(0, -1), alvo, val: expr() });
     }
     return alvo;
@@ -127,6 +138,7 @@ function monta(codigo, lang) {
     if (t.k === 'char') { i++; return no('lit', t.linha, { t: 'char', v: t.v }); }
     if (come('(')) { const e = expr(); pede(')', 'Falta fechar um parêntese.'); return e; }
     if (ve('{')) return chaves();
+    if (come('this')) return no('este', t.linha);
     if (come('true')) return no('lit', t.linha, { t: 'boolean', v: true });
     if (come('false')) return no('lit', t.linha, { t: 'boolean', v: false });
     if (come('null')) return no('lit', t.linha, { t: 'null', v: null });
@@ -190,37 +202,72 @@ function monta(codigo, lang) {
     if (come('return')) { const e = ve(';') ? null : expr(); pede(';'); return no('volta', l, { e }); }
     if (come('break')) { pede(';'); return no('para_ja', l); }
     if (come('continue')) { pede(';'); return no('segue', l); }
+    if (come('throw')) { pede('new', 'Escreva throw new, o nome da exceção e a mensagem.'); const n = nome(), a = args(); pede(';'); return no('lanca', l, { nome: n, a }); }
+    if (come('try')) {
+      const a = bloco(), cs = [];
+      while (come('catch')) {
+        const k = { t: 'Exception', v: null, linha: f[i].linha };
+        if (come('(')) { k.t = nome(); if (f[i].k === 'nome') k.v = nome(); pede(')'); if (lang === 'java' && !k.v) falha('No catch, dê um nome para a exceção, como e.', k.linha); } else if (lang === 'java') falha('O catch precisa dizer qual exceção trata, entre parênteses.', k.linha);
+        k.corpo = bloco(); cs.push(k);
+      }
+      if (ve('finally')) falha('Este curso ainda não usa finally. Dá para resolver sem.', f[i].linha);
+      if (!cs.length) falha('Depois do try, falta o catch.', l);
+      return no('tenta', l, { a, cs });
+    }
     if (ve('else')) falha('Este else está sem um if logo antes dele.', l);
-    if (['switch', 'try', 'throw', 'catch'].includes(t.v) && t.k === 'nome') falha(`Este curso ainda não usa ${t.v}. Dá para resolver sem.`, l);
+    if (ve('catch')) falha('Este catch está sem um try logo antes dele.', l);
+    if (['switch'].includes(t.v) && t.k === 'nome') falha(`Este curso ainda não usa ${t.v}. Dá para resolver sem.`, l);
     const s = simples(); pede(';'); return s;
   }
 
-  const metodos = [], soltos = [];
+  function params() {
+    const ps = []; pede('(');
+    if (come(')')) return ps;
+    do { const pt = declara(); if (!pt) falha('Cada parâmetro precisa de tipo e nome, como int idade.', f[i].linha); ps.push({ t: pt, nome: nome() }); } while (come(','));
+    pede(')'); return ps;
+  }
+  function classe(l) {
+    const n = nome(), c = { nome: n, campos: [], metodos: [], cons: null, linha: l };
+    if (Object.hasOwn(NOMES[lang], n)) falha(`${n} já é um tipo da linguagem. Escolha outro nome.`, l);
+    if (ve('extends') || ve('implements') || ve(':')) falha('Este curso ainda não usa herança.', l);
+    pede('{', 'Falta abrir a chave { da classe.');
+    while (!come('}')) {
+      const li = f[i].linha; let priv = lang === 'cs', fixo = false;
+      if (f[i].k === 'fim') falha('Falta fechar a chave } da classe.', l);
+      for (;;) { if (come('public')) priv = false; else if (come('private')) priv = true; else if (come('final') || (lang === 'cs' && come('readonly'))) fixo = true; else if (ve('static')) falha('Neste curso, o que fica dentro da classe não leva static.', li); else break; }
+      if (f[i].v === n && f[i + 1].v === '(') { i++; if (c.cons) falha('Neste curso, cada classe tem um construtor só.', li); c.cons = { t: 'void', nome: n, ps: params(), corpo: bloco(), linha: li, priv, cons: true }; continue; }
+      const tp = declara(); if (!tp) falha(`Dentro da classe ficam campos, construtor e métodos. Não esperava ${f[i].v} aqui.`, li);
+      const m = nome();
+      if (ve('(')) c.metodos.push({ t: tp, nome: m, ps: params(), corpo: bloco(), linha: li, priv });
+      else { if (tp === 'void' || tp === 'var') falha('Um campo precisa de um tipo, como int ou texto.', li); c.campos.push({ t: tp, nome: m, val: come('=') ? expr() : null, linha: li, priv, fixo }); pede(';'); }
+    }
+    return c;
+  }
+
+  const metodos = [], soltos = [], classes = [];
   while (f[i].k !== 'fim') {
     const ini = i, l = f[i].linha;
     while (['public', 'private', 'static', 'final'].some(come));
-    if (ve('class')) falha('Aqui não precisa de classe. Escreva só o método.', l);
+    if (come('class')) { classes.push(classe(l)); continue; }
     if (ve('import') || ve('using')) falha('Não precisa importar nada: o que o curso usa já está disponível.', l);
     if (ve('}')) falha('Há uma chave } sobrando.', l);
     const tp = declara();
     if (tp && f[i + 1].v === '(' && f[i + 1].k === 'op') {
-      const n = nome(), ps = []; pede('(');
-      if (!come(')')) { do { const pt = declara(); if (!pt) falha('Cada parâmetro precisa de tipo e nome, como int idade.', f[i].linha); ps.push({ t: pt, nome: nome() }); } while (come(',')); pede(')'); }
-      metodos.push({ t: tp, nome: n, ps, corpo: bloco(), linha: l });
+      metodos.push({ t: tp, nome: nome(), ps: params(), corpo: bloco(), linha: l });
     } else {
       if (i !== ini && !tp) falha(`Não esperava ${f[i].v} aqui.`, l);
       i = ini; while (['public', 'private', 'static'].some(come)); soltos.push(comando());
     }
   }
-  return { metodos, soltos };
+  return { metodos, soltos, classes };
 }
 
 /* ---------- métodos prontos de cada linguagem ---------- */
 const letra = c => String.fromCharCode(c), ehLetra = c => /\p{L}/u.test(letra(c)), ehDigito = c => c >= 48 && c <= 57;
-function fatia(s, a, b, l) { if (a < 0 || b > s.length || a > b) quebra(`Posição fora do texto: ele tem ${s.length} caracteres.`, l); return s.slice(a, b); }
-function naPosicao(s, i, l) { if (i < 0 || i >= s.length) quebra(`Posição ${i} não existe: o texto vai de 0 a ${s.length - 1}.`, l); return s.charCodeAt(i); }
-function item(v, i, l) { if (v == null) quebra('A variável está nula (null).', l); if (i < 0 || i >= v.length) quebra(`Posição ${i} não existe: há ${v.length} ${v.length === 1 ? 'item, na posição 0' : `itens, de 0 a ${v.length - 1}`}.`, l); return v[i]; }
-const inteiro = (s, l) => { if (!/^[+-]?\d+$/.test(s)) quebra(`"${s}" não é um número inteiro.`, l); return Number(s); };
+function fatia(s, a, b, l) { if (a < 0 || b > s.length || a > b) quebra(`Posição fora do texto: ele tem ${s.length} caracteres.`, l, 'posicao'); return s.slice(a, b); }
+function naPosicao(s, i, l) { if (i < 0 || i >= s.length) quebra(`Posição ${i} não existe: o texto vai de 0 a ${s.length - 1}.`, l, 'posicao'); return s.charCodeAt(i); }
+function item(v, i, l) { if (v == null) quebra('A variável está nula (null).', l, 'nulo'); if (i < 0 || i >= v.length) quebra(`Posição ${i} não existe: há ${v.length} ${v.length === 1 ? 'item, na posição 0' : `itens, de 0 a ${v.length - 1}`}.`, l, 'posicao'); return v[i]; }
+const inteiro = (s, l) => { if (!/^[+-]?\d+$/.test(s)) quebra(`"${s}" não é um número inteiro.`, l, 'formato'); return Number(s); };
 const S = 'String', I = 'int', B = 'boolean', C = 'char', D = 'double';
 
 function doObjeto(t, nome, lang, texto) { // lista de [parâmetros, retorno, função(obj, args, linha)]
@@ -241,6 +288,7 @@ function doObjeto(t, nome, lang, texto) { // lista de [parâmetros, retorno, fun
     [j ? 'split' : 'Split']: [[[S], S + '[]', (s, [x]) => s.split(x)], ...(j ? [] : [[[C], S + '[]', (s, [x]) => s.split(letra(x))]])],
     repeat: j && [[[I], S, (s, [n], l) => { if (n < 0 || n * s.length > 1e6) quebra('Quantidade de repetições inválida.', l); return s.repeat(n); }]],
   }[nome];
+  if (t === 'Exception') return { getMessage: j && [[[], S, e => e.msg]] }[nome];
   if (t === 'StringBuilder') return {
     [j ? 'append' : 'Append']: [S, C, I, D, B].map(x => [[x], t, (b, [v]) => { b.s += texto(x)(v); return b; }]),
     [j ? 'toString' : 'ToString']: [[[], S, b => b.s]], [j ? 'length' : '-']: [[[], I, b => b.s.length]],
@@ -267,6 +315,7 @@ function doObjeto(t, nome, lang, texto) { // lista de [parâmetros, retorno, fun
 function campoDe(t, nome, lang) {
   if (ehVetor(t) && nome === (lang === 'java' ? 'length' : 'Length')) return [I, v => v.length];
   if (lang === 'java') return null;
+  if (t === 'Exception' && nome === 'Message') return [S, e => e.msg];
   if (t === S && nome === 'Length') return [I, s => s.length];
   if (t === 'StringBuilder' && nome === 'Length') return [I, b => b.s.length];
   if (ehLista(t) && nome === 'Count') return [I, v => v.length];
@@ -294,10 +343,10 @@ function daClasse(classe, nome, lang, texto) {
 
 /* ---------- checagem e execução ---------- */
 export function compila(codigo, lang, limite = 2e6) {
-  const { metodos, soltos } = monta(codigo, lang), j = lang === 'java';
+  const { metodos, soltos, classes } = monta(codigo, lang), j = lang === 'java', tipos = new Map();
   const mostra = t => nomeTipo(t, lang), tabela = new Map();
   let passos = 0, fundo = 0, saida = [];
-  const tique = l => { if (++passos > limite) quebra('O programa não terminou. Confira se a repetição tem como acabar.', l); };
+  const tique = l => { if (++passos > limite) quebra('O programa não terminou. Confira se a repetição tem como acabar.', l, 'fatal'); };
 
   const real = v => {
     if (!Number.isFinite(v)) return Number.isNaN(v) ? 'NaN' : j ? (v > 0 ? 'Infinity' : '-Infinity') : v > 0 ? '∞' : '-∞';
@@ -317,6 +366,12 @@ export function compila(codigo, lang, limite = 2e6) {
     return String(v);
   };
 
+  // texto(), com aviso para o que a linguagem não mostra de um jeito útil
+  function escrito(t, l) {
+    if (t.split(/[<>,[]/).some(x => tipos.has(x) || x === 'Exception')) falha('Um objeto inteiro não vira texto. Mostre um campo ou o resultado de um método.', l);
+    if (ehVetor(t) || (!j && (ehLista(t) || ehMapa(t)))) falha('Mostrar tudo de uma vez não funciona aqui. Percorra os itens com uma repetição.', l);
+    return texto(t);
+  }
   function converte(e, para, linha) { // e = { t, f }
     const de = e.t;
     if (de === para || para === 'var') return e.f;
@@ -336,18 +391,33 @@ export function compila(codigo, lang, limite = 2e6) {
   }
   const conta = (op, l) => ({
     '+': [(a, b) => (a + b) | 0, (a, b) => a + b], '-': [(a, b) => (a - b) | 0, (a, b) => a - b], '*': [Math.imul, (a, b) => a * b],
-    '/': [(a, b) => (b === 0 ? quebra('Divisão por zero.', l) : (a / b) | 0), (a, b) => a / b], '%': [(a, b) => (b === 0 ? quebra('Divisão por zero.', l) : (a % b) | 0), (a, b) => a % b],
+    '/': [(a, b) => (b === 0 ? quebra('Divisão por zero.', l, 'zero') : (a / b) | 0), (a, b) => a / b], '%': [(a, b) => (b === 0 ? quebra('Divisão por zero.', l, 'zero') : (a % b) | 0), (a, b) => a % b],
   }[op]);
 
-  function compilaMetodo(m) {
+  const semNulo = (v, l) => (v == null ? quebra('O objeto está nulo (null). Ele foi criado com new?', l, 'nulo') : v);
+  function compilaMetodo(m, cls) {
     const escopos = [new Map()]; let vagas = 0;
     const acha = n => { for (let i = escopos.length - 1; i >= 0; i--) if (escopos[i].has(n)) return escopos[i].get(n); return null; };
     const nova = (n, t, l) => { if (acha(n)) falha(`A variável ${n} já existe. Para mudar o valor, tire o tipo.`, l); const v = { t, i: vagas++ }; escopos.at(-1).set(n, v); return v; };
     const dentro = g => { escopos.push(new Map()); const r = g(); escopos.pop(); return r; };
 
+    const proprio = n => cls?.mapa.get(n);
+    function campoDoObjeto(t, n, l) {
+      const k = tipos.get(t).mapa.get(n); if (!k) falha(`${t} não tem o campo ${n}.${tipos.get(t).metodos.has(n) ? ' É um método: abra parênteses.' : ''}`, l);
+      if (k.priv && cls?.nome !== t) falha(`${n} é private: só o código da classe ${t} pode usar.`, l);
+      return k;
+    }
+    const podeMudar = (k, l) => { if (k.fixo && !(m.cons && proprio(k.nome) === k)) falha(`${k.nome} é ${j ? 'final' : 'readonly'}: só recebe valor no construtor.`, l); };
     function lugar(e) { // devolve { t, abre(q) -> { le, poe } }
+      if (e.k === 'campo') {
+        const o = expr(e.obj); if (!tipos.has(o.t)) falha('Só dá para mudar uma variável, um campo ou uma posição.', e.linha);
+        const k = campoDoObjeto(o.t, e.nome, e.linha), n = e.nome; podeMudar(k, e.linha);
+        return { t: k.t, abre: q => { const c = semNulo(o.f(q), e.linha).c; return { le: () => c[n], poe: x => (c[n] = x) }; } };
+      }
+      if (e.k === 'var' && !acha(e.nome) && proprio(e.nome)) { const k = proprio(e.nome), n = e.nome; podeMudar(k, e.linha); return { t: k.t, abre: q => ({ le: () => q.eu.c[n], poe: x => (q.eu.c[n] = x) }) }; }
       if (e.k === 'var') {
         const v = acha(e.nome); if (!v) falha(`Não encontrei a variável ${e.nome}.`, e.linha);
+        if (v.fixo) falha(`Em C#, a variável do foreach (${e.nome}) não pode receber outro valor.`, e.linha);
         return { t: v.t, abre: q => ({ le: () => lido(q, v, e), poe: x => (q[v.i] = x) }) };
       }
       if (e.k !== 'indice') falha('Só dá para mudar uma variável ou posição.', e.linha);
@@ -369,7 +439,7 @@ export function compila(codigo, lang, limite = 2e6) {
         if (!(numero(a.t) && numero(b.t)) && !cabe(a.t, b.t) && !cabe(b.t, a.t)) falha(`Não dá para comparar ${mostra(a.t)} com ${mostra(b.t)}.`, l);
         return { t: B, f: op === '==' ? q => a.f(q) === b.f(q) : q => a.f(q) !== b.f(q) };
       }
-      if (op === '+' && (a.t === S || b.t === S)) { const x = texto(a.t), y = texto(b.t); return { t: S, f: q => junta(x(a.f(q)), y(b.f(q)), l) }; }
+      if (op === '+' && (a.t === S || b.t === S)) { const x = escrito(a.t, l), y = escrito(b.t, l); return { t: S, f: q => junta(x(a.f(q)), y(b.f(q)), l) }; }
       if (!numero(a.t) || !numero(b.t)) falha(`Não dá para usar ${op} entre ${mostra(a.t)} e ${mostra(b.t)}.`, l);
       if ('<><=>='.includes(op)) return { t: B, f: { '<': q => a.f(q) < b.f(q), '>': q => a.f(q) > b.f(q), '<=': q => a.f(q) <= b.f(q), '>=': q => a.f(q) >= b.f(q) }[op] };
       const d = a.t === D || b.t === D, g = conta(op, l)[+d];
@@ -382,9 +452,11 @@ export function compila(codigo, lang, limite = 2e6) {
       switch (e.k) {
         case 'lit': return { t: e.t, f: () => e.v };
         case 'var': {
-          const v = acha(e.nome); if (!v) falha(tabela.has(e.nome) ? `${e.nome} é um método. Para usar, abra parênteses.` : `Não encontrei a variável ${e.nome}. Confira a escrita e se ela foi criada antes.`, l);
+          const v = acha(e.nome); if (!v && proprio(e.nome)) { const n = e.nome; return { t: proprio(n).t, f: q => q.eu.c[n] }; }
+          if (!v) falha(tabela.has(e.nome) || cls?.metodos.has(e.nome) ? `${e.nome} é um método. Para usar, abra parênteses.` : `Não encontrei a variável ${e.nome}. Confira a escrita e se ela foi criada antes.`, l);
           return { t: v.t, f: q => lido(q, v, e) };
         }
+        case 'este': return cls ? { t: cls.nome, f: q => q.eu } : falha('this só existe dentro de uma classe.', l);
         case 'bin': return binario(e);
         case 'un': { const a = expr(e.a); if (e.op === '!') { const f = converte(a, B, l); return { t: B, f: q => !f(q) }; } if (!numero(a.t)) falha(`Não dá para usar - em ${mostra(a.t)}.`, l); return a.t === D ? { t: D, f: q => -a.f(q) } : { t: I, f: q => -a.f(q) | 0 }; }
         case 'cond': { const c = converte(expr(e.c), B, l), a = expr(e.a, alvo), b = expr(e.b, alvo), t = cabe(a.t, b.t) ? b.t : cabe(b.t, a.t) ? a.t : falha('Os dois lados do ? : precisam ter o mesmo tipo.', l); return { t, f: q => (c(q) ? a.f(q) : b.f(q)) }; }
@@ -398,7 +470,7 @@ export function compila(codigo, lang, limite = 2e6) {
           const g = lugar(e.alvo);
           if (!e.op) { const v = converte(expr(e.val, g.t), g.t, l); return { t: g.t, f: q => { const x = g.abre(q); return x.poe(v(q)); } }; }
           const v = expr(e.val);
-          if (g.t === S && e.op === '+') { const y = texto(v.t); return { t: S, f: q => { const x = g.abre(q); return x.poe(junta(texto(S)(x.le()), y(v.f(q)), l)); } }; }
+          if (g.t === S && e.op === '+') { const y = escrito(v.t, l); return { t: S, f: q => { const x = g.abre(q); return x.poe(junta(texto(S)(x.le()), y(v.f(q)), l)); } }; }
           if (!numero(g.t) || !numero(v.t)) falha(`Não dá para usar ${e.op}= entre ${mostra(g.t)} e ${mostra(v.t)}.`, l);
           if (!j && g.t !== D && v.t === D) converte(v, I, l);
           const d = g.t === D || v.t === D, h = conta(e.op, l)[+d];
@@ -413,16 +485,25 @@ export function compila(codigo, lang, limite = 2e6) {
         }
         case 'novo': {
           const t = e.t || alvo; if (!t || t === 'var' || (e.familia && !t.startsWith(e.familia))) falha('Diga o tipo do que está criando.', l);
+          if (tipos.has(t)) {
+            const c = tipos.get(t); if (c.cons?.priv && cls !== c) falha(`O construtor de ${t} precisa ser public.`, l);
+            const [, fs] = escolhe([[(c.cons?.ps || []).map(p => p.t)]], (e.args || []).map(a => expr(a)), l, `new ${t}`);
+            return { t, f: q => { const as = fs.map(f => f(q)), eu = { c: Object.create(null) }; for (const k of c.campos) eu.c[k.nome] = k.t === B ? false : numero(k.t) ? 0 : null; executa(c.inicio, [], l, eu); if (c.cons) executa(c.cons, as, l, eu); return eu; } };
+          }
           if (e.args?.length) falha('Neste curso, crie vazio e adicione depois.', l);
           if (ehLista(t)) return { t, f: () => [] }; if (ehMapa(t)) return { t, f: () => new Map() }; if (t === 'StringBuilder') return { t, f: () => ({ s: '' }) };
           return falha(`Não dá para criar ${mostra(t)} com new.`, l);
         }
         case 'campo': {
-          const o = expr(e.obj), c = campoDe(o.t, e.nome, lang);
+          const o = expr(e.obj);
+          if (tipos.has(o.t)) { const k = campoDoObjeto(o.t, e.nome, l), n = e.nome; return { t: k.t, f: q => semNulo(o.f(q), l).c[n] }; }
+          const c = campoDe(o.t, e.nome, lang);
           if (!Array.isArray(c)) falha(e.nome.toLowerCase() === 'length' ? (j ? 'Em Java, texto usa length() com parênteses e lista usa size().' : 'Em C#, texto e vetor usam Length; lista usa Count.') : `${mostra(o.t)} não tem ${e.nome}.`, l);
-          return { t: c[0], f: q => { const v = o.f(q); return v == null ? quebra('A variável está nula (null).', l) : c[1](v); } };
+          return { t: c[0], f: q => { const v = o.f(q); return v == null ? quebra('A variável está nula (null).', l, 'nulo') : c[1](v); } };
         }
         case 'chama': {
+          const meu = cls?.metodos.get(e.nome);
+          if (meu) { const [, fs] = escolhe([[meu.ps.map(p => p.t)]], e.args.map(a => expr(a)), l, e.nome); return { t: meu.t, f: q => executa(meu, fs.map(f => f(q)), l, q.eu) }; }
           const m2 = tabela.get(e.nome); if (!m2) { const perto = [...tabela.keys()].find(k => k.toLowerCase() === e.nome.toLowerCase()); falha(`Não encontrei o método ${e.nome}.${perto ? ` Quis dizer ${perto}? Maiúsculas fazem diferença.` : ''}`, l); }
           const [, fs] = escolhe([[m2.ps.map(p => p.t), m2.t]], e.args.map(a => expr(a)), l, e.nome);
           return { t: m2.t, f: q => executa(m2, fs.map(f => f(q)), l) };
@@ -438,19 +519,27 @@ export function compila(codigo, lang, limite = 2e6) {
       if (imprime) {
         const a = args(), fim = /ln$|Line$/.test(e.nome) ? '\n' : ''; if (a.length > 1) falha(`${e.nome} recebe um valor só. Junte com +.`, l);
         if (a[0]?.t === 'void') falha('Este método não devolve nada para mostrar.', l);
-        return { t: 'void', f: q => { if (saida.length > 2000) quebra('O programa escreveu linhas demais.', l); saida.push((a[0] ? texto(a[0].t)(a[0].f(q)) : '') + fim); } };
+        const mostrar = a[0] && escrito(a[0].t, l);
+        return { t: 'void', f: q => { if (saida.length > 2000) quebra('O programa escreveu linhas demais.', l, 'fatal'); saida.push((a[0] ? mostrar(a[0].f(q)) : '') + fim); } };
       }
-      if (o.k === 'var' && !acha(o.nome)) {
+      if (o.k === 'var' && !acha(o.nome) && !proprio(o.nome)) {
         const op = daClasse(o.nome, e.nome, lang, texto);
         if (Array.isArray(op)) { const [[, t, g], fs] = escolhe(op, args(), l, `${o.nome}.${e.nome}`); return { t, f: q => g(null, fs.map(f => f(q)), l) }; }
+        if (tipos.has(o.nome)) falha(`${o.nome} é uma classe. Crie um objeto com new ${o.nome}(...) e use a variável.`, l);
         if (/^\p{Lu}/u.test(o.nome) || ['char', 'int', 'string'].includes(o.nome)) falha(`Não conheço ${o.nome}.${e.nome} neste curso. Confira a escrita.`, l);
       }
       const a = expr(o);
-      if (!j && e.nome === 'ToString' && !e.args.length) return { t: S, f: q => texto(a.t)(a.f(q)) };
+      if (tipos.has(a.t)) {
+        const m2 = tipos.get(a.t).metodos.get(e.nome); if (!m2) falha(`${a.t} não tem o método ${e.nome}.`, l);
+        if (m2.priv && cls?.nome !== a.t) falha(`${e.nome} é private: só o código da classe ${a.t} pode usar.`, l);
+        const [, fs] = escolhe([[m2.ps.map(p => p.t)]], args(), l, e.nome);
+        return { t: m2.t, f: q => { const v = semNulo(a.f(q), l); return executa(m2, fs.map(f => f(q)), l, v); } };
+      }
+      if (!j && e.nome === 'ToString' && !e.args.length) { const y = escrito(a.t, l); return { t: S, f: q => y(a.f(q)) }; }
       const op = !e.nome.startsWith('-') && doObjeto(a.t, e.nome, lang, texto);
       if (!Array.isArray(op)) falha(`${mostra(a.t)} não tem o método ${e.nome}.`, l);
       const [[, t, g], fs] = escolhe(op, args(), l, e.nome);
-      return { t, f: q => { const v = a.f(q); return v == null ? quebra('A variável está nula (null).', l) : g(v, fs.map(f => f(q)), l); } };
+      return { t, f: q => { const v = a.f(q); return v == null ? quebra('A variável está nula (null).', l, 'nulo') : g(v, fs.map(f => f(q)), l); } };
     }
 
     /* comandos devolvem 0 (segue), 1 (break), 2 (continue) ou 3 (return) */
@@ -482,7 +571,7 @@ export function compila(codigo, lang, limite = 2e6) {
           const o = expr(c.e), t = o.t === S && !j ? C : ehVetor(o.t) ? doVetor(o.t) : ehLista(o.t) ? daLista(o.t) : falha(o.t === S ? 'Em Java, percorra o texto com texto.toCharArray() ou por posição, com charAt.' : `Não dá para percorrer ${mostra(o.t)}.`, l);
           if (c.t !== 'var') converte({ t, f: null }, c.t, l);
           return dentro(() => {
-            const v = nova(c.nome, c.t === 'var' ? t : c.t, l), a = emLaco(() => corpo(c.a));
+            const v = nova(c.nome, c.t === 'var' ? t : c.t, l); v.fixo = !j; const a = emLaco(() => corpo(c.a));
             return q => { const xs = o.f(q); if (xs == null) quebra('A lista está nula (null).', l); const n = xs.length; for (let i = 0; i < xs.length; i++) { tique(l); q[v.i] = o.t === S ? xs.charCodeAt(i) : xs[i]; const r = a(q); if (r === 1) break; if (r === 3) return 3; if (xs.length !== n) quebra('A lista mudou de tamanho enquanto era percorrida.', l); } return 0; };
           });
         }
@@ -490,6 +579,27 @@ export function compila(codigo, lang, limite = 2e6) {
           if (m.t === 'void') { if (c.e) falha('Este método é void, então não devolve valor.', l); return () => 3; }
           if (!c.e) falha(`Este método precisa devolver ${mostra(m.t)}.`, l);
           const g = converte(expr(c.e, m.t), m.t, l); return q => { q.r = g(q); return 3; };
+        }
+        case 'lanca': {
+          if (!Object.hasOwn(EXCECOES[lang], c.nome)) falha(`Não conheço a exceção ${c.nome} neste curso.`, l);
+          if (j && c.nome === 'Exception') falha('Em Java, Exception obriga a declarar throws. Use IllegalArgumentException ou IllegalStateException.', l);
+          if (c.a.length > 1) falha('A exceção recebe só a mensagem.', l);
+          const g = c.a[0] ? converte(expr(c.a[0]), S, l) : () => c.nome;
+          return q => { const msg = g(q), x = new ErroDeCodigo(`${c.nome}: ${msg}`, l, true); x.exc = c.nome; x.msg = msg; throw x; };
+        }
+        case 'tenta': {
+          const a = cmd(c.a), cs = c.cs.map(k => { if (!Object.hasOwn(EXCECOES[lang], k.t)) falha(`Não conheço a exceção ${k.t} neste curso.`, k.linha); return dentro(() => { const v = k.v && nova(k.v, 'Exception', k.linha); return { t: k.t, v, f: cmd(k.corpo) }; }); });
+          return q => {
+            const antes = fundo;
+            try { return a(q); } catch (x) {
+              if (!(x instanceof ErroDeCodigo) || !x.rodando || x.tipo === 'fatal') throw x;
+              const mae = EXCECOES[lang]; let n = x.exc || FALHAS[lang][x.tipo] || (j ? 'RuntimeException' : 'Exception'), k;
+              for (; n && !k; n = mae[n]) k = cs.find(y => y.t === n);
+              if (!k) throw x;
+              fundo = antes; if (k.v) q[k.v.i] = { msg: x.msg ?? x.message };
+              return k.f(q);
+            }
+          };
         }
         case 'para_ja': if (!laco) falha('break só funciona dentro de uma repetição.', l); return () => 1;
         case 'segue': if (!laco) falha('continue só funciona dentro de uma repetição.', l); return () => 2;
@@ -501,23 +611,33 @@ export function compila(codigo, lang, limite = 2e6) {
     if (m.t !== 'void' && segue(m.corpo)) falha(`Nem todo caminho de ${m.nome} devolve um valor. Falta um return.`, m.linha);
   }
   const sempre = c => !c || (c.k === 'lit' && c.v === true);
-  const temBreak = c => !!c && (c.k === 'para_ja' || (c.k === 'bloco' && c.itens.some(temBreak)) || (c.k === 'se' && (temBreak(c.a) || temBreak(c.b))));
+  const temBreak = c => !!c && (c.k === 'para_ja' || (c.k === 'bloco' && c.itens.some(temBreak)) || (c.k === 'se' && (temBreak(c.a) || temBreak(c.b))) || (c.k === 'tenta' && (temBreak(c.a) || c.cs.some(k => temBreak(k.corpo)))));
   function segue(c) { // o comando pode terminar sem return?
-    if (c.k === 'volta') return false;
+    if (c.k === 'volta' || c.k === 'lanca') return false;
+    if (c.k === 'tenta') return segue(c.a) || c.cs.some(k => segue(k.corpo));
     if (c.k === 'bloco') return c.itens.every(segue);
     if (c.k === 'se') return !c.b || segue(c.a) || segue(c.b);
     if (c.k === 'enquanto' || c.k === 'para') return !sempre(c.c) || temBreak(c.a);
     return true;
   }
-  function executa(m, args, l) {
+  function executa(m, args, l, eu) {
     tique(l);
-    if (++fundo > 1500) { fundo = 0; quebra(`${m.nome} chamou a si mesmo sem parar.`, l); }
-    const q = [...args]; q.r = undefined; m.f(q); fundo--; return q.r;
+    if (++fundo > 1500) { fundo = 0; quebra(`${m.nome} chamou a si mesmo sem parar.`, l, 'fatal'); }
+    const q = [...args]; q.r = undefined; q.eu = eu; m.f(q); fundo--; return q.r;
   }
 
   for (const m of metodos) { if (tabela.has(m.nome)) falha(`O método ${m.nome} aparece duas vezes.`, m.linha); tabela.set(m.nome, m); }
   const principal = { t: 'void', nome: 'principal', ps: [], corpo: { k: 'bloco', itens: soltos, linha: 1 }, linha: 1 };
-  [...metodos, principal].forEach(compilaMetodo);
+  for (const c of classes) {
+    if (tipos.has(c.nome)) falha(`A classe ${c.nome} aparece duas vezes.`, c.linha);
+    c.mapa = new Map(c.campos.map(k => [k.nome, k])); const ms = c.metodos; c.metodos = new Map(ms.map(m => [m.nome, m]));
+    if (c.mapa.size < c.campos.length || c.metodos.size < ms.length) falha(`Há um campo ou método repetido em ${c.nome}.`, c.linha);
+    if (!j) for (const m of ms) if (c.mapa.has(m.nome) || m.nome === c.nome) falha(`Em C#, ${m.nome} não pode ter o mesmo nome de um campo ou da classe.`, m.linha);
+    c.inicio = { t: 'void', nome: c.nome, ps: [], linha: c.linha, cons: true, corpo: { k: 'bloco', linha: c.linha, itens: c.campos.filter(k => k.val).map(k => ({ k: 'expr', linha: k.linha, e: { k: 'atrib', linha: k.linha, op: '', alvo: { k: 'var', nome: k.nome, linha: k.linha }, val: k.val } })) } };
+    tipos.set(c.nome, c);
+  }
+  for (const c of classes) [c.inicio, c.cons, ...c.metodos.values()].forEach(m => m && compilaMetodo(m, c));
+  [...metodos, principal].forEach(m => compilaMetodo(m));
 
   const entra = (v, t) => (t === C ? v.charCodeAt(0) : ehVetor(t) ? v.map(x => entra(x, doVetor(t))) : ehLista(t) ? v.map(x => entra(x, daLista(t))) : v);
   const sai = (v, t) => (v == null ? null : t === C ? letra(v) : ehVetor(t) ? v.map(x => sai(x, doVetor(t))) : ehLista(t) ? v.map(x => sai(x, daLista(t))) : ehMapa(t) ? Object.fromEntries([...v].map(([a, b]) => [sai(a, doMapa(t)[0]), sai(b, doMapa(t)[1])])) : v);

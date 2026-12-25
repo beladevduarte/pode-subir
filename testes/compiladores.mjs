@@ -21,8 +21,8 @@ function literal(v, t) {
   return String(v);
 }
 // listas e mapas viram texto igual nas duas linguagens, com chaves em ordem
-const texto = (v, t) => (t.startsWith('List<') ? v.join(',') : t.startsWith('Map<') ? Object.entries(v).map(([a, b]) => `${a}=${b}`).sort().join(',') : null);
-const embrulha = (x, t) => (t.startsWith('List<') ? (j ? `juntaLista(${x})` : `string.Join(",", ${x})`) : t.startsWith('Map<') ? (j ? `juntaMapa(${x})` : `string.Join(",", ${x}.Select(p => p.Key + "=" + p.Value).OrderBy(s => s, StringComparer.Ordinal))`) : x);
+const texto = (v, t) => (t.startsWith('List<') || t.endsWith('[]') ? v.join(',') : t.startsWith('Map<') ? Object.entries(v).map(([a, b]) => `${a}=${b}`).sort().join(',') : null);
+const embrulha = (x, t) => (t.endsWith('[]') ? (j ? `Arrays.stream(${x}).mapToObj(String::valueOf).collect(Collectors.joining(","))` : `string.Join(",", ${x})`) : t.startsWith('List<') ? (j ? `juntaLista(${x})` : `string.Join(",", ${x})`) : t.startsWith('Map<') ? (j ? `juntaMapa(${x})` : `string.Join(",", ${x}.Select(p => p.Key + "=" + p.Value).OrderBy(s => s, StringComparer.Ordinal))`) : x);
 
 const programas = [];
 const programa = (nome, codigo) => programas.push({ nome, codigo, esperado: compila(codigo, lang).roda() });
@@ -30,21 +30,24 @@ for (const a of AULAS) programa(`exemplo ${a.n}`, a.exemplo[lang]);
 for (const e of EXERCICIOS) {
   if (e.tipo === 'preveja') { programa(e.id, e.cod[lang]); continue; }
   // código inicial e solução, com os mesmos argumentos dos testes
-  for (const [qual, codigo] of [['solução', e.sol[lang]], ['código inicial', (e.ini || (e.tipo === 'conserte' && e.id !== 'aula3-3' && e.id !== 'aula5-3' && e.id !== 'aula6-3' ? e.cod : null))?.[lang]]]) {
+  for (const [qual, codigo] of [['solução', e.sol[lang]], ['código inicial', (e.ini || e.cod)?.[lang]]]) {
     if (!codigo) continue;
-    const m = compila(codigo, lang);
+    const completo = e.apoio ? `${codigo}\n\n${e.apoio[lang]}` : codigo;
+    const m = compila(completo, lang);
+    // o código com defeito pode quebrar de propósito: aí não há saída para comparar
+    if (qual !== 'solução') try { e.testes.forEach(([args]) => m.chama(e.fn[lang], args, e.ps, e.t0)); } catch { continue; }
     const chamadas = e.testes.map(([args]) => `${mostra}(${embrulha(`${e.fn[lang]}(${args.map((x, i) => literal(x, e.ps[i])).join(', ')})`, e.t0)});`);
     const esperado = e.testes.map(([args]) => {
       const { valor } = m.chama(e.fn[lang], args, e.ps, e.t0), t = texto(valor, e.t0);
       return t ?? (e.t0 === 'boolean' && !j ? (valor ? 'True' : 'False') : e.t0 === 'double' && j && Number.isInteger(valor) ? valor.toFixed(1) : String(valor));
     }).join('\n') + '\n';
-    programas.push({ nome: `${e.id} ${qual}`, codigo: `${codigo}\n\n${chamadas.join('\n')}`, esperado });
+    programas.push({ nome: `${e.id} ${qual}`, codigo: `${completo}\n\n${chamadas.join('\n')}`, esperado });
   }
 }
 MODELOS.forEach((m, i) => { for (let k = 0; k < 6; k++) { const c = m(); programa(`treino ${i}.${k}`, j ? c : paraCs(c)); } });
 
 const classes = programas.map((p, i) => {
-  const metodos = []; const resto = p.codigo.replace(/^static [\s\S]*?^}\n?/gm, x => { metodos.push(x); return ''; });
+  const metodos = []; const resto = p.codigo.replace(/^(?:static|class) [\s\S]*?^}\n?/gm, x => { metodos.push(j ? x.replace(/^class /, 'static class ') : x); return ''; });
   return `static class P${i} {\n${metodos.join('\n')}\n${j ? 'static void principal()' : 'public static void Principal()'} {\n${resto}\n}\n}`;
 });
 const chama = programas.map((_, i) => `${mostra}("#${i}");\n${j ? `P${i}.principal();` : `P${i}.Principal();`}`).join('\n');

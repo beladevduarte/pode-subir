@@ -1,9 +1,10 @@
-import { paraCs, maiuscula } from './traduz.js';
+import { paraCs, maiuscula, nomesDe } from './traduz.js';
+import { NOVAS, EXTRAS } from './mais-aulas.js';
 
 // Cada aula tem uma explicação, um exemplo que roda e quatro exercícios, do mais guiado ao mais livre:
 // preveja (o que aparece?), monte (ponha em ordem), conserte (ache o erro) e escreva (faça do zero).
 // O código é escrito em Java e traduzido para C#. Em "monte", extra são linhas que não servem.
-const AULAS = [
+const BASE = [
   {
     t: 'Variáveis e contas', resumo: 'Guardar valores e calcular.',
     texto: ['Uma variável guarda um valor com um nome. Em Java e C#, ela também tem um tipo: int para números inteiros, double para números com casas decimais.', 'O sinal = guarda um valor, e não compara. As contas usam +, -, * e /. O sinal % dá o resto da divisão.', 'Cuidado: a divisão entre dois inteiros descarta as casas decimais. 7 / 2 dá 3. Para ter 3.5, um dos lados precisa ser double, como em 7 / 2.0.'],
@@ -105,6 +106,15 @@ const AULAS = [
   },
 ];
 
+// A chave de cada aula nunca muda, porque o progresso guardado depende dela. A ordem pode mudar.
+BASE.forEach((a, i) => { a.k = i + 1; });
+for (const [k, lista] of Object.entries(EXTRAS)) {
+  const ex = BASE[k - 1].ex; ex.forEach((e, i) => { e.k = i + 1; });
+  ex.splice(k === '9' ? 3 : 4, 0, ...lista.map((e, i) => ({ k: i + 5, ...e }))); // o CPF continua no fim
+}
+const ORDEM = [1, 2, 3, 4, 5, 6, 'matriz', 7, 'busca', 'recursao', 'classes', 'proteger', 'conjunto', 'excecoes', 8, 9];
+const AULAS = ORDEM.map(k => [...BASE, ...NOVAS].find(a => a.k === k));
+
 export const TIPOS = ['preveja', 'monte', 'conserte', 'escreva'];
 export const ROTULOS = { preveja: 'Preveja', monte: 'Monte', conserte: 'Conserte', escreva: 'Escreva' };
 const interno = t => t.replace(/Integer/g, 'int').replace(/Boolean/g, 'boolean').replace(/Character/g, 'char').replace(/, /g, ',');
@@ -122,18 +132,19 @@ const MUDE = [
   'Teste um texto com espaço no meio e outro com sinal de menos na frente.',
 ];
 for (const [a, aula] of AULAS.entries()) {
-  aula.n = a + 1; aula.mude = MUDE[a];
+  aula.n = a + 1; aula.mude ||= MUDE[aula.k - 1];
   aula.exemplo = { java: aula.exemplo, cs: paraCs(aula.exemplo) };
   aula.ex.forEach((e, i) => {
-    e.n = i + 1; e.tipo = TIPOS[i]; e.id = `aula${aula.n}-${e.n}`; e.aula = aula;
+    e.n = i + 1; e.k ||= i + 1; e.tipo ||= TIPOS[e.k - 1]; e.id = `aula${aula.k}-${e.k}`; e.aula = aula;
+    const uso = e.apoio || '', nomes = [...nomesDe(e.sol || ''), ...nomesDe(uso)];
     if (e.sol) {
-      const decl = [...e.sol.matchAll(/static (\S+(?:<[^>]*>)?(?:\[\])?) (\w+)\(([^)]*)\)/g)].find(m => !e.fn || m[2] === e.fn);
+      const decl = [...`${e.sol}\n${uso}`.matchAll(/static (\S+(?:<[^>]*>)?(?:\[\])*) (\w+)\(([^)]*)\)/g)].find(m => !e.fn || m[2] === e.fn);
       e.fn = { java: decl[2], cs: maiuscula(decl[2]) };
       e.t0 = interno(decl[1]); e.ps = decl[3].split(/, (?![^<]*>)/).map(p => interno(p.slice(0, p.lastIndexOf(' '))));
     }
     if (typeof e.dica === 'string') e.dica = { java: e.dica, cs: e.dica };
-    for (const k of ['cod', 'ini', 'sol']) if (e[k]) e[k] = { java: e[k], cs: paraCs(e[k]) };
-    if (e.extra) e.extra = { java: e.extra, cs: e.extra.map(x => paraCs(x)) };
+    for (const k of ['cod', 'ini', 'sol', 'apoio']) if (e[k]) e[k] = { java: e[k], cs: paraCs(e[k], nomes) };
+    if (e.extra) e.extra = { java: e.extra, cs: e.extra.map(x => paraCs(x, nomes)) };
   });
 }
 export { AULAS };

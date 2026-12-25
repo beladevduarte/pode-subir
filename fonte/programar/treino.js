@@ -17,6 +17,10 @@ export const MODELOS = [
   () => `int[] v = {${s(1, 9)}, ${s(1, 9)}, ${s(1, 9)}};\nint x = v[0];\nfor (int n : v) {\n    if (n ${um(['<', '>'])} x) {\n        x = n;\n    }\n}\n${p('x')}`,
   () => `boolean a = ${s(2, 9)} > ${s(2, 9)};\nboolean b = ${s(2, 9)} != ${s(2, 9)};\n${p(`a ${um(['&&', '||'])} ${um(['', '!'])}b`)}`,
   () => `Map<String, Integer> m = new HashMap<>();\nm.put("x", ${s(1, 5)});\nm.put("y", ${s(6, 9)});\nm.put("${um(['x', 'y', 'z'])}", ${s(10, 20)});\n${p('m.size()')}\n${p('m.get("x") + m.get("y")')}`,
+  () => `int c = 0;\nfor (int i = 0; i < ${s(2, 4)}; i++) {\n    for (int j = 0; j < ${s(2, 5)}; j++) {\n        c++;\n    }\n}\n${p('c')}`,
+  () => `static int f(int n) {\n    if (n <= 1) {\n        return ${s(1, 3)};\n    }\n    return n + f(n - 1);\n}\n\n${p(`f(${s(3, 5)})`)}`,
+  () => `class Pote {\n    private int balas = ${s(3, 9)};\n\n    public void tirar(int n) {\n        if (n <= balas) {\n            balas -= n;\n        }\n    }\n\n    public int restam() {\n        return balas;\n    }\n}\n\nPote a = new Pote();\nPote b = ${um(['a', 'new Pote()'])};\na.tirar(${s(1, 6)});\nb.tirar(${s(1, 4)});\n${p('a.restam()')}\n${p('b.restam()')}`,
+  () => `int x = ${s(5, 20)};\ntry {\n    x = x / ${s(0, 2)};\n    ${p('"calculou"')}\n} catch (ArithmeticException e) {\n    ${p('"erro"')}\n}\n${p('x')}`,
 ];
 
 export function sorteia(lang, antes = -1) {

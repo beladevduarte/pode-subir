@@ -29,7 +29,7 @@ const EXIGENCIAS = {
 // Roda os testes de um exercício. Devolve { erro } ou { casos: [{ chamada, esperado, veio, ok, erro }] }.
 export function corrige(e, codigo, lang) {
   let prog;
-  try { prog = compila(codigo, lang); prog.metodos.some(m => m.nome === e.fn[lang]) || prog.chama(e.fn[lang], [], e.ps, e.t0); } catch (x) { return { erro: x }; }
+  try { prog = compila(e.apoio ? `${codigo}\n\n${e.apoio[lang]}` : codigo, lang); prog.metodos.some(m => m.nome === e.fn[lang]) || prog.chama(e.fn[lang], [], e.ps, e.t0); } catch (x) { return { erro: x }; }
   const casos = [];
   for (const [args, esperado] of e.testes) {
     const caso = { chamada: `${e.fn[lang]}(${args.map((a, i) => escreve(a, e.ps[i])).join(', ')})`, esperado: escreve(esperado, e.t0) };

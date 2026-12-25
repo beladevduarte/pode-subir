@@ -63,16 +63,16 @@ async function programa(p, lang, nome) { // resolve o curso inteiro em uma lingu
   for (const e of EXERCICIOS) {
     await vai(p, `#/exercicio/${e.aula.n}/${e.n}`); await mede(p, `${nome} ${e.id}`);
     if (e.tipo === 'preveja') { await p.type('#previsao', compila(e.cod[lang], lang).roda().trim()); if (e.aula.n === 5) await foto('preveja'); await clica(p, 'Conferir'); }
-    else if (e.tipo === 'monte') { if (e.aula.n === 6) { await p.evaluate(() => { for (const i of [0, 1, 2]) document.querySelector(`[data-peca="${i}"]`).click(); }); await foto('monte'); await p.evaluate(() => { while (document.querySelector('[data-tira]')) document.querySelector('[data-tira]').click(); }); } await pecas(p, e.sol[lang].split('\n')); }
+    else if (e.tipo === 'monte') { if (e.id === 'aula6-2') { await p.evaluate(() => { for (const i of [0, 1, 2]) document.querySelector(`[data-peca="${i}"]`).click(); }); await foto('monte'); await p.evaluate(() => { while (document.querySelector('[data-tira]')) document.querySelector('[data-tira]').click(); }); } await pecas(p, e.sol[lang].split('\n')); }
     else {
       await p.$eval('#app .rodar', b => b.click()); if (await p.$('.feito')) problemas.push(`${e.id}: o código inicial passou`);
       if (e.id === 'aula5-3') await foto('erro');
       await p.evaluate(c => document.querySelector('#app .editor').editor.poe(c), e.sol[lang]); await p.$eval('#app .rodar', b => b.click());
-      if (e.id === 'aula9-4') await foto('feito');
+      if (e.id === 'aula9-6') await foto('feito');
     }
     await passou(p, `${nome} ${e.id}`); await mede(p, `${nome} ${e.id} feito`);
   }
-  await vai(p, '#/programar'); if (!(await p.$eval('.barra-curso span', e => e.textContent)).startsWith('36 de 36')) problemas.push(nome + ': curso incompleto');
+  await vai(p, '#/programar'); if (!(await p.$eval('.barra-curso span', e => e.textContent)).startsWith(`${EXERCICIOS.length} de ${EXERCICIOS.length}`)) problemas.push(nome + ': curso incompleto');
   // digitação de verdade e rascunho guardado
   await vai(p, '#/exercicio/1/4'); await p.click('#app .cm-content'); await p.keyboard.press('End'); await p.keyboard.type(' // oi'); await vai(p, '#/programar'); await vai(p, '#/exercicio/1/4');
   if (!(await p.evaluate(() => document.querySelector('#app .editor').editor.pega())).includes('// oi')) problemas.push(nome + ': rascunho perdido');

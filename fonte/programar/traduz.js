@@ -12,6 +12,9 @@ function trocaChamada(s, nome, f) { // troca .nome(args) por f(args), com parên
 const virgula = s => { let n = 0; for (let i = 0; i < s.length; i++) { if ('(['.includes(s[i])) n++; if (')]'.includes(s[i])) n--; if (s[i] === ',' && !n) return [s.slice(0, i).trim(), s.slice(i + 1).trim()]; } return [s]; };
 export const maiuscula = n => n[0].toUpperCase() + n.slice(1);
 
+const DECLARA = /(?:static|public|private) (?:final )?\w+(?:<[^>]*>)?(?:\[\])* (\w+)\(/g;
+export const nomesDe = codigo => [...codigo.matchAll(DECLARA)].map(m => m[1]);
+
 export function paraCs(codigo, nomes = []) {
   const textos = []; // textos entre aspas ficam de fora da tradução
   let s = codigo.replace(/"(?:\\.|[^"\\])*"/g, m => `§${textos.push(m) - 1}§`);
@@ -25,9 +28,10 @@ export function paraCs(codigo, nomes = []) {
     .replace(/\.toUpperCase\(\)/g, '.ToUpper()').replace(/\.toLowerCase\(\)/g, '.ToLower()')
     .replace(/Character\.is(\w+)/g, (_, n) => `char.Is${n.replace('Case', '')}`)
     .replace(/Integer\.parseInt/g, 'int.Parse').replace(/Math\.(\w)/g, (_, c) => `Math.${c.toUpperCase()}`)
+    .replace(/\.substring\((\w+)\)/g, '.Substring($1)').replace(/\.getMessage\(\)/g, '.Message').replace(/private final/g, 'private readonly')
+    .replace(/IllegalArgumentException/g, 'ArgumentException').replace(/IllegalStateException/g, 'InvalidOperationException').replace(/NumberFormatException/g, 'FormatException').replace(/ArithmeticException/g, 'DivideByZeroException')
     .replace(/new (?:ArrayList|HashMap)<>\(\)/g, 'new()').replace(/\bMap</g, 'Dictionary<')
     .replace(/\bInteger\b/g, 'int').replace(/\bBoolean\b|\bboolean\b/g, 'bool').replace(/\bCharacter\b/g, 'char').replace(/\bString\b/g, 'string');
-  const meus = new Set([...nomes, ...[...codigo.matchAll(/static \S+(?:<[^>]*>)?(?:\[\])? (\w+)\(/g)].map(m => m[1])]);
-  for (const n of meus) s = s.replace(new RegExp(`(?<![.\\w])${n}\\(`, 'g'), `${maiuscula(n)}(`);
+  for (const n of new Set([...nomes, ...nomesDe(codigo)])) s = s.replace(new RegExp(`(?<!\\w)${n}\\(`, 'g'), `${maiuscula(n)}(`);
   return s.replace(/§(\d+)§/g, (_, i) => textos[i]);
 }

@@ -47,7 +47,7 @@ export function criaProgramar({ app, $, $$, guarda, foca, abre, janela, suave })
     const n = EXERCICIOS.filter(feito).length, prox = proximo(), rev = pendentes().length;
     app.innerHTML = `<div class="wrap fase">
 <h1 tabindex="-1">Aprenda programando</h1>
-<p class="lead estreito">Do zero até validar um CPF, em ${AULAS.length} aulas curtas. Você escreve código, roda aqui mesmo e recebe a correção na hora.</p>
+<p class="lead estreito">Da primeira variável até classes, exceções e a validação de um CPF, em ${AULAS.length} aulas curtas. Você escreve código, roda aqui mesmo e recebe a correção na hora.</p>
 <div class="barra-curso">${seletor()}<div class="medidor" role="img" aria-label="${n} de ${EXERCICIOS.length} exercícios"><i style="width:${n / EXERCICIOS.length * 100}%"></i></div><span>${n} de ${EXERCICIOS.length} exercícios</span></div>
 <div class="botoes">${prox ? `<a class="btn pri" href="${n ? link(prox) : '#/aula/1'}">${n ? 'Continuar' : 'Começar a primeira aula'}</a>` : '<a class="btn pri" href="#trilhas">Agora, revise código de verdade</a>'}<a class="btn" href="#/treino">Treino rápido</a>${rev ? `<a class="btn" href="#/revisao">Revisar ${rev} ${rev === 1 ? 'exercício' : 'exercícios'}</a>` : ''}</div>
 <ol class="lista aulas">${AULAS.map(a => { const k = a.ex.filter(feito).length; return `<li><a href="#/aula/${a.n}"><em>${a.n}</em><b>${a.t}<small>${a.resumo}</small></b><span class="pontos" aria-label="${k} de ${a.ex.length} feitos">${a.ex.map(e => `<i class="${feito(e) ? 'ok' : ''}"></i>`).join('')}</span></a></li>`; }).join('')}</ol>
@@ -76,7 +76,7 @@ export function criaProgramar({ app, $, $$, guarda, foca, abre, janela, suave })
 <div class="migalha"><a href="#/aula/${e.aula.n}">Aula ${e.aula.n}: ${e.aula.t}</a><span>${revisando ? 'Revisão' : `Exercício ${e.n} de ${e.aula.ex.length}`}</span>${seletor()}</div>
 <h1 tabindex="-1">${esc(e.t)}</h1>
 <div class="mesa"><div class="esq"><div id="area"></div><div id="testes" aria-live="polite"></div></div>
-<aside class="painel lado"><div id="tarefa"><h2>${ROTULOS[e.tipo]}</h2>${(e.pedido || TAREFA[e.tipo]).split('\n\n').map(p => `<p>${esc(p)}</p>`).join('')}</div>
+<aside class="painel lado"><div id="tarefa"><h2>${ROTULOS[e.tipo]}</h2>${(e.pedido || TAREFA[e.tipo]).split('\n\n').map(p => `<p>${esc(p)}</p>`).join('')}${e.apoio ? `<details><summary>Ver o código que usa o seu</summary>${bloco(e.apoio[lang], lang)}</details>` : ''}</div>
 <div id="ajuda"><h2>Travou?</h2><div id="dicas"></div><div class="pistas"></div></div><div id="fim"></div></aside></div></div>`;
     ligaSeletor();
     const area = $('#area'), testes = $('#testes'), pistas = $('#ajuda .pistas');
@@ -98,10 +98,11 @@ ${e.sol ? `<details><summary>Comparar com uma solução possível</summary>${blo
     function avalia(codigo, ed) {
       ed?.erro(0);
       const r = corrige(e, codigo, lang);
-      if (r.erro) { erros++; mostraErro(testes, r.erro, ed); return; }
+      const total = codigo.split('\n').length, fora = x => x.linha > total; // o erro pode aparecer no código que usa a classe
+      if (r.erro) { erros++; if (fora(r.erro)) saida(testes, 'O código que usa o seu não funcionou', r.erro.message, true); else mostraErro(testes, r.erro, ed); return; }
       const bons = r.casos.filter(c => c.ok).length;
-      testes.innerHTML = `<figure class="saida testes"><figcaption>${bons} de ${r.casos.length} testes passaram</figcaption><ul>${r.casos.map(c => `<li class="${c.ok ? 'ok' : 'nao-ok'}"><b>${c.ok ? 'Passou' : 'Falhou'}</b><code>${esc(c.chamada)}</code>${c.ok ? '' : `<span>${c.erro ? `Linha ${c.erro.linha}: ${esc(c.erro.message)}` : `Esperado: ${esc(c.esperado)}. Veio: ${esc(c.veio)}.`}</span>`}</li>`).join('')}</ul></figure>${r.falta ? `<p class="dica">${esc(r.falta)}</p>` : ''}`;
-      const ruim = r.casos.find(c => c.erro); if (ruim) ed?.erro(ruim.erro.linha);
+      testes.innerHTML = `<figure class="saida testes"><figcaption>${bons} de ${r.casos.length} testes passaram</figcaption><ul>${r.casos.map(c => `<li class="${c.ok ? 'ok' : 'nao-ok'}"><b>${c.ok ? 'Passou' : 'Falhou'}</b><code>${esc(c.chamada)}</code>${c.ok ? '' : `<span>${c.erro ? `${fora(c.erro) ? '' : `Linha ${c.erro.linha}: `}${esc(c.erro.message)}` : `Esperado: ${esc(c.esperado)}. Veio: ${esc(c.veio)}.`}</span>`}</li>`).join('')}</ul></figure>${r.falta ? `<p class="dica">${esc(r.falta)}</p>` : ''}`;
+      const ruim = r.casos.find(c => c.erro && !fora(c.erro)); if (ruim) ed?.erro(ruim.erro.linha);
       mostra(testes);
       if (r.ok) concluir(ajuda ? 'Com um pouco de ajuda. Ele volta amanhã, para você tentar sem ela.' : 'Você resolveu por conta própria.'); else erros++;
     }

@@ -57,3 +57,17 @@ test('revisão volta em 1, 3 e 7 dias, e recomeça para quem precisou de ajuda',
   assert.equal(avanca(p, true, 10), p); p = avanca(p, true, DIA); assert.equal(p.em, 4 * DIA); p = avanca(p, true, p.em); assert.equal(p.em, 11 * DIA);
   assert.equal(avanca(p, false, p.em).em, 12 * DIA);
 });
+test('classes: private, construtor, this e objetos compartilhados', () => {
+  const c = 'class P { private int x; public P(int x) { this.x = x; } public int ver() { return x; } }\n';
+  assert.equal(roda(c + 'P a = new P(3); System.out.println(a.ver());'), '3\n');
+  erro(c + 'P a = new P(3); a.x = 5;', /private/); erro(c + 'P a = new P(3); System.out.println(a.x);', /private/); erro(c + 'P a = new P();', /espera int/);
+  erro(c + 'P a = null; System.out.println(a.ver());', /nulo/); erro(c + 'P a = new P(1); System.out.println(a);', /objeto inteiro/); erro('int y = this;', /this/);
+  erro('class A { private final int x = 1; public void m() { x = 2; } }', /final/); erro('class A { int y() { return 1; ', /fechar/); erro('class A { int x; } A a = new A(); a.constructor();', /não tem o método/);
+});
+test('exceções: catch certo, mãe e filha, e laço sem fim não é capturado', () => {
+  assert.equal(roda('try { throw new IllegalStateException("x"); } catch (IllegalArgumentException e) { System.out.println("a"); } catch (RuntimeException e) { System.out.println(e.getMessage()); }'), 'x\n');
+  assert.equal(roda('try { int a = Integer.parseInt("z"); } catch (IllegalArgumentException e) { System.out.println("n"); }'), 'n\n');
+  erro('foreach (int x in new int[]{1}) { x = 2; }', /foreach/, 'cs');
+  assert.equal(roda('int b = 0; try { int a = 1 / b; } catch (DivideByZeroException) { Console.WriteLine("z"); }', 'cs'), 'z\n');
+  erro('try { while (true) { } } catch (Exception e) { }', /não terminou/); erro('throw new IllegalStateException("fim");', /IllegalStateException: fim/); erro('try { }', /falta o catch/);
+});

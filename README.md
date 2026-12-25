@@ -6,7 +6,7 @@ Um curso e um jogo no navegador: aprenda a programar em Java e C#, e depois a re
 
 ## Curso
 
-São 9 aulas e 36 exercícios, do zero até validar um CPF. O código é escrito na página, em Java ou C#, e os testes conferem na hora. Cada aula segue a mesma ordem: ler e prever, mexer em um exemplo, montar linhas, consertar um erro e escrever do zero. Quem trava pode transformar o exercício em peças para ordenar. O que foi resolvido volta para revisão em 1, 3, 7, 16 e 35 dias. Há também um treino com códigos sorteados.
+São 16 aulas e 89 exercícios, da primeira variável até classes, exceções e a validação de um CPF. O código é escrito na página, em Java ou C#, e os testes conferem na hora. Cada aula segue a mesma ordem: ler e prever, mexer em um exemplo, montar linhas, consertar um erro e escrever do zero. Quem trava pode transformar o exercício em peças para ordenar. O que foi resolvido volta para revisão em 1, 3, 7, 16 e 35 dias. Há também um treino com códigos sorteados.
 
 O código roda em um interpretador próprio (`fonte/programar/motor.js`), que cobre a parte das linguagens usada nas aulas. `testes/compiladores.mjs` executa os exemplos, as soluções e rodadas do treino nos compiladores oficiais e compara as saídas.
 
