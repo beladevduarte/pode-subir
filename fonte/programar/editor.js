@@ -7,20 +7,20 @@ import { csharp } from '@codemirror/legacy-modes/mode/clike';
 import { tags as t } from '@lezer/highlight';
 
 const cores = HighlightStyle.define([
-  { tag: [t.keyword, t.modifier, t.controlKeyword, t.bool, t.null, t.self], color: '#b9a4f5' },
-  { tag: [t.string, t.character], color: '#ff8fc7' }, { tag: t.number, color: '#ffc46b' }, { tag: t.comment, color: '#9089a8' },
-  { tag: [t.typeName, t.className, t.standard(t.typeName)], color: '#3fe08e' },
+  { tag: [t.keyword, t.modifier, t.controlKeyword, t.bool, t.null, t.self], color: '#569cd6' },
+  { tag: [t.string, t.character], color: '#ce9178' }, { tag: t.number, color: '#b5cea8' }, { tag: t.comment, color: '#7fb069' },
+  { tag: [t.typeName, t.className, t.standard(t.typeName)], color: '#4ec9b0' },
 ]);
 const tema = EditorView.theme({
-  '&': { color: '#f1edf9', backgroundColor: 'transparent' },
+  '&': { color: '#e8e8e8', backgroundColor: 'transparent' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.75' },
-  '.cm-content': { padding: '14px 0', caretColor: '#f1edf9' }, '.cm-line': { padding: '0 16px 0 8px' },
-  '.cm-gutters': { backgroundColor: 'transparent', color: '#6b6688', border: '0' }, '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 14px' },
-  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: '#ffffff08' }, '.cm-cursor': { borderLeftColor: '#f1edf9' },
-  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { backgroundColor: '#3b3a63' },
-  '&.cm-focused .cm-matchingBracket': { backgroundColor: '#3fe08e30', outline: '0' },
-  '.linha-erro': { backgroundColor: '#ff7a8528', boxShadow: 'inset 3px 0 #ff7a85' },
+  '.cm-content': { padding: '14px 0', caretColor: '#e8e8e8' }, '.cm-line': { padding: '0 16px 0 8px' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: '#8a8f98', border: '0' }, '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 14px' },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: '#ffffff08' }, '.cm-cursor': { borderLeftColor: '#e8e8e8' },
+  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { backgroundColor: '#264f78' },
+  '&.cm-focused .cm-matchingBracket': { backgroundColor: '#ffffff30', outline: '0' },
+  '.linha-erro': { backgroundColor: '#f1485038', boxShadow: 'inset 3px 0 #ff6b70' },
 }, { dark: true });
 
 const marca = StateEffect.define();

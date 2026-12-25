@@ -394,11 +394,32 @@ export function compila(codigo, lang, limite = 2e6) {
     '/': [(a, b) => (b === 0 ? quebra('Divisão por zero.', l, 'zero') : (a / b) | 0), (a, b) => a / b], '%': [(a, b) => (b === 0 ? quebra('Divisão por zero.', l, 'zero') : (a % b) | 0), (a, b) => a % b],
   }[op]);
 
+  // Gravação: guarda a linha da vez e o valor das variáveis visíveis nela.
+  let gravando = null;
+  function valor(v, t, fundura = 0) {
+    if (v == null) return 'null';
+    if (t === S) return JSON.stringify(v);
+    if (t === C) return `'${letra(v)}'`;
+    if (t === 'Exception') return v.msg;
+    if (t === 'StringBuilder') return texto(t) ? JSON.stringify(String(texto(t)(v))) : '';
+    if (ehVetor(t) || ehLista(t)) return `[${v.map(x => valor(x, ehVetor(t) ? doVetor(t) : daLista(t), fundura + 1)).join(', ')}]`;
+    if (ehMapa(t)) return `{${[...v].map(([a, b]) => `${valor(a, doMapa(t)[0])}: ${valor(b, doMapa(t)[1], fundura + 1)}`).join(', ')}}`;
+    if (tipos.has(t)) return fundura > 1 ? t : `${t}(${[...tipos.get(t).mapa.values()].map(k => `${k.nome}: ${valor(v.c[k.nome], k.t, fundura + 1)}`).join(', ')})`;
+    return t === B ? String(v) : texto(t)(v);
+  }
+  function anota(linha, q, vis, m) {
+    if (!gravando) return;
+    if (gravando.passos.length >= 400) { gravando.cortado = true; return; }
+    const vars = vis.filter(([, v]) => q[v.i] !== undefined).map(([n, v]) => [n, valor(q[v.i], v.t)]);
+    if (q.eu) for (const k of tipos.get(q.eu.tipo)?.mapa.values() || []) vars.push([`this.${k.nome}`, valor(q.eu.c[k.nome], k.t)]);
+    gravando.passos.push({ linha, vars, saida: saida.join(''), metodo: m.nome === 'principal' ? '' : m.nome, nivel: fundo });
+  }
   const semNulo = (v, l) => (v == null ? quebra('O objeto está nulo (null). Ele foi criado com new?', l, 'nulo') : v);
   function compilaMetodo(m, cls) {
     const escopos = [new Map()]; let vagas = 0;
     const acha = n => { for (let i = escopos.length - 1; i >= 0; i--) if (escopos[i].has(n)) return escopos[i].get(n); return null; };
     const nova = (n, t, l) => { if (acha(n)) falha(`A variável ${n} já existe. Para mudar o valor, tire o tipo.`, l); const v = { t, i: vagas++ }; escopos.at(-1).set(n, v); return v; };
+    const visiveis = () => escopos.flatMap(e => [...e]);
     const dentro = g => { escopos.push(new Map()); const r = g(); escopos.pop(); return r; };
 
     const proprio = n => cls?.mapa.get(n);
@@ -488,7 +509,7 @@ export function compila(codigo, lang, limite = 2e6) {
           if (tipos.has(t)) {
             const c = tipos.get(t); if (c.cons?.priv && cls !== c) falha(`O construtor de ${t} precisa ser public.`, l);
             const [, fs] = escolhe([[(c.cons?.ps || []).map(p => p.t)]], (e.args || []).map(a => expr(a)), l, `new ${t}`);
-            return { t, f: q => { const as = fs.map(f => f(q)), eu = { c: Object.create(null) }; for (const k of c.campos) eu.c[k.nome] = k.t === B ? false : numero(k.t) ? 0 : null; executa(c.inicio, [], l, eu); if (c.cons) executa(c.cons, as, l, eu); return eu; } };
+            return { t, f: q => { const as = fs.map(f => f(q)), eu = { c: Object.create(null), tipo: t }; for (const k of c.campos) eu.c[k.nome] = k.t === B ? false : numero(k.t) ? 0 : null; executa(c.inicio, [], l, eu); if (c.cons) executa(c.cons, as, l, eu); return eu; } };
           }
           if (e.args?.length) falha('Neste curso, crie vazio e adicione depois.', l);
           if (ehLista(t)) return { t, f: () => [] }; if (ehMapa(t)) return { t, f: () => new Map() }; if (t === 'StringBuilder') return { t, f: () => ({ s: '' }) };
@@ -545,10 +566,14 @@ export function compila(codigo, lang, limite = 2e6) {
     /* comandos devolvem 0 (segue), 1 (break), 2 (continue) ou 3 (return) */
     let laco = 0;
     const emLaco = g => { laco++; const r = g(); laco--; return r; };
-    function bloco(itens) { return dentro(() => { const fs = itens.map(cmd); return q => { for (let i = 0; i < fs.length; i++) { const r = fs[i](q); if (r) return r; } return 0; }; }); }
+    function bloco(itens) { return dentro(() => { const fs = itens.map(cmd), f = q => { for (let i = 0; i < fs.length; i++) { const r = fs[i](q); if (r) return r; } return 0; }; f.vis = visiveis(); return f; }); }
     const corpo = c => dentro(() => { if (c.k === 'decl') falha('Coloque chaves { } em volta desta linha.', c.linha); return cmd(c); });
-    const gira = (c, a, passo, l, depois) => q => { let primeiro = depois; for (;;) { tique(l); if (!primeiro && !c(q)) return 0; primeiro = false; const r = a(q); if (r === 1) return 0; if (r === 3) return 3; passo?.(q); } };
+    const gira = (c, a, passo, l, depois, vis = visiveis()) => q => { let primeiro = depois; for (;;) { tique(l); if (!primeiro) anota(l, q, vis, m); if (!primeiro && !c(q)) return 0; primeiro = false; const r = a(q); if (r === 1) return 0; if (r === 3) return 3; passo?.(q); } };
     function cmd(c) {
+      const vis = visiveis(), f = comando(c);
+      return ['bloco', 'enquanto', 'para', 'cada', 'faca'].includes(c.k) ? f : q => { anota(c.linha, q, vis, m); return f(q); };
+    }
+    function comando(c) {
       const l = c.linha;
       switch (c.k) {
         case 'bloco': return bloco(c.itens);
@@ -566,13 +591,13 @@ export function compila(codigo, lang, limite = 2e6) {
         case 'se': { if (c.c.k === 'atrib') falha('Para comparar, use ==. Um = sozinho guarda valor.', l); const x = converte(expr(c.c), B, l), a = corpo(c.a), b = c.b && corpo(c.b); return q => (x(q) ? a(q) : b ? b(q) : 0); }
         case 'enquanto': { const x = converte(expr(c.c), B, l); return gira(x, emLaco(() => corpo(c.a)), null, l); }
         case 'faca': { const a = emLaco(() => corpo(c.a)), x = converte(expr(c.c), B, l); return gira(x, a, null, l, true); }
-        case 'para': return dentro(() => { const i = c.ini && cmd(c.ini), x = c.c ? converte(expr(c.c), B, l) : () => true, ps = c.passos.map(cmd), a = emLaco(() => corpo(c.a)), g = gira(x, a, q => ps.forEach(p => p(q)), l); return q => { i?.(q); return g(q); }; });
+        case 'para': return dentro(() => { const i = c.ini && comando(c.ini), x = c.c ? converte(expr(c.c), B, l) : () => true, ps = c.passos.map(comando), a = emLaco(() => corpo(c.a)), g = gira(x, a, q => ps.forEach(p => p(q)), l); return q => { i?.(q); return g(q); }; });
         case 'cada': {
           const o = expr(c.e), t = o.t === S && !j ? C : ehVetor(o.t) ? doVetor(o.t) : ehLista(o.t) ? daLista(o.t) : falha(o.t === S ? 'Em Java, percorra o texto com texto.toCharArray() ou por posição, com charAt.' : `Não dá para percorrer ${mostra(o.t)}.`, l);
           if (c.t !== 'var') converte({ t, f: null }, c.t, l);
           return dentro(() => {
-            const v = nova(c.nome, c.t === 'var' ? t : c.t, l); v.fixo = !j; const a = emLaco(() => corpo(c.a));
-            return q => { const xs = o.f(q); if (xs == null) quebra('A lista está nula (null).', l); const n = xs.length; for (let i = 0; i < xs.length; i++) { tique(l); q[v.i] = o.t === S ? xs.charCodeAt(i) : xs[i]; const r = a(q); if (r === 1) break; if (r === 3) return 3; if (xs.length !== n) quebra('A lista mudou de tamanho enquanto era percorrida.', l); } return 0; };
+            const v = nova(c.nome, c.t === 'var' ? t : c.t, l); v.fixo = !j; const vis = visiveis(), a = emLaco(() => corpo(c.a));
+            return q => { const xs = o.f(q); if (xs == null) quebra('A lista está nula (null).', l); const n = xs.length; for (let i = 0; i < xs.length; i++) { tique(l); q[v.i] = o.t === S ? xs.charCodeAt(i) : xs[i]; anota(l, q, vis, m); const r = a(q); if (r === 1) break; if (r === 3) return 3; if (xs.length !== n) quebra('A lista mudou de tamanho enquanto era percorrida.', l); } return 0; };
           });
         }
         case 'volta': {
@@ -622,8 +647,8 @@ export function compila(codigo, lang, limite = 2e6) {
   }
   function executa(m, args, l, eu) {
     tique(l);
-    if (++fundo > 1500) { fundo = 0; quebra(`${m.nome} chamou a si mesmo sem parar.`, l, 'fatal'); }
-    const q = [...args]; q.r = undefined; q.eu = eu; m.f(q); fundo--; return q.r;
+    if (++fundo > 800) { fundo = 0; quebra(`${m.nome} chamou a si mesmo sem parar.`, l, 'fatal'); }
+    const q = [...args]; q.r = undefined; q.eu = eu; m.f(q); if (m === principal) anota(0, q, m.f.vis, m); fundo--; return q.r;
   }
 
   for (const m of metodos) { if (tabela.has(m.nome)) falha(`O método ${m.nome} aparece duas vezes.`, m.linha); tabela.set(m.nome, m); }
@@ -643,6 +668,12 @@ export function compila(codigo, lang, limite = 2e6) {
   const sai = (v, t) => (v == null ? null : t === C ? letra(v) : ehVetor(t) ? v.map(x => sai(x, doVetor(t))) : ehLista(t) ? v.map(x => sai(x, daLista(t))) : ehMapa(t) ? Object.fromEntries([...v].map(([a, b]) => [sai(a, doMapa(t)[0]), sai(b, doMapa(t)[1])])) : v);
   const zera = () => { passos = fundo = 0; saida = []; };
   return {
+    // grava(() => prog.roda()) devolve os passos, o que foi mostrado e o erro, se houve
+    grava(acao) {
+      gravando = { passos: [], cortado: false }; let erro = null;
+      try { acao(); } catch (e) { if (!(e instanceof ErroDeCodigo)) throw e; erro = e; }
+      const g = gravando; gravando = null; return { ...g, erro: g.cortado ? null : erro };
+    },
     metodos: metodos.map(m => ({ nome: m.nome, t: m.t, ps: m.ps })),
     roda() { zera(); try { executa(principal, [], 1); } catch (e) { e.saida = saida.join(''); throw e; } return saida.join(''); },
     chama(nome, args, ps, t) {

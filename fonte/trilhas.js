@@ -11,14 +11,14 @@ const codigo = { sim: 'Pode subir', nao: 'Não sobe', marca: 'Marque até 3 linh
 const vida = { sim: 'Pode seguir', nao: 'Paro aqui', marca: 'Marque até 3 linhas suspeitas', evento: 'O que aconteceu depois', certo: 'O que fazer' };
 
 export const TRILHAS = [
-  { id: 'java', nome: 'Java', cor: '#ffc46b', forma: 'xicara', resumo: 'Permissão, dinheiro, comparações, exceções, concorrência e testes que provam alguma coisa.', palavras: codigo, fases: java },
-  { id: 'dotnet', nome: 'C# e .NET', cor: '#b9a4f5', forma: 'sustenido', resumo: 'Entity Framework, dados de entrada, conexões, desempenho e regras sem repetição.', palavras: codigo, fases: dotnet },
-  { id: 'limpo', nome: 'Código limpo', cor: '#d3ef6a', forma: 'diamante', resumo: 'Nomes, comentários, efeitos escondidos, refatoração segura, arquitetura e leitura de erros.', palavras: codigo, fases: limpo },
-  { id: 'kubernetes', nome: 'Kubernetes', cor: '#6aa9ff', forma: 'leme', resumo: 'Segredos, permissões, limites, dados que somem, escala e diagnóstico de falhas.', palavras: codigo, fases: kubernetes },
-  { id: 'linux', nome: 'Linux e terminal', cor: '#ff9f6b', forma: 'terminal', resumo: 'Registros, permissões, scripts que apagam demais, instalação segura e backup.', palavras: codigo, fases: linux },
-  { id: 'hacking', nome: 'Hacking ético', cor: '#ff8fc7', forma: 'cadeado', resumo: 'Sete laboratórios para explorar e corrigir, e o limite que separa teste de invasão.', palavras: codigo, fases: hacking },
-  { id: 'criptografia', nome: 'Criptografia', cor: '#62dbe8', forma: 'chave', resumo: 'Quebre códigos históricos e reconheça os mesmos erros no código de hoje.', palavras: codigo, fases: criptografia },
-  { id: 'internet', nome: 'Segurança na internet', cor: '#3fe08e', forma: 'globo', resumo: 'Mensagens falsas, senhas, códigos de acesso, pacotes inventados e o que não colar no chat.', palavras: vida, fases: internet },
+  { id: 'java', nome: 'Java', cor: '#f89820', base: '#2f6690', resumo: 'Permissão, dinheiro, comparações, exceções, concorrência e testes que provam alguma coisa.', palavras: codigo, fases: java },
+  { id: 'dotnet', nome: 'C# e .NET', cor: '#d08fe0', base: '#5a2ca0', resumo: 'Entity Framework, dados de entrada, conexões, desempenho e regras sem repetição.', palavras: codigo, fases: dotnet },
+  { id: 'limpo', nome: 'Código limpo', cor: '#a6e22e', base: '#45661a', resumo: 'Nomes, comentários, efeitos escondidos, refatoração segura, arquitetura e leitura de erros.', palavras: codigo, fases: limpo },
+  { id: 'kubernetes', nome: 'Kubernetes', cor: '#7aa8ff', base: '#326ce5', resumo: 'Segredos, permissões, limites, dados que somem, escala e diagnóstico de falhas.', palavras: codigo, fases: kubernetes },
+  { id: 'linux', nome: 'Linux e terminal', cor: '#fcc624', base: '#fcc624', sobre: '#1d1f22', resumo: 'Registros, permissões, scripts que apagam demais, instalação segura e backup.', palavras: codigo, fases: linux },
+  { id: 'hacking', nome: 'Hacking ético', cor: '#ff7072', base: '#a8242b', resumo: 'Sete laboratórios para explorar e corrigir, e o limite que separa teste de invasão.', palavras: codigo, fases: hacking },
+  { id: 'criptografia', nome: 'Criptografia', cor: '#ff7ab0', base: '#96245a', resumo: 'Quebre códigos históricos e reconheça os mesmos erros no código de hoje.', palavras: codigo, fases: criptografia },
+  { id: 'internet', nome: 'Segurança na internet', cor: '#2fd3bf', base: '#0b7468', resumo: 'Mensagens falsas, senhas, códigos de acesso, pacotes inventados e o que não colar no chat.', palavras: vida, fases: internet },
 ];
 
 for (const t of TRILHAS) t.fases.forEach((f, i) => {

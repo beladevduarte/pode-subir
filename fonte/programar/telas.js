@@ -5,6 +5,7 @@ import { corrige } from './corretor.js';
 import { sorteia, confere } from './treino.js';
 import { criaEditor } from './editor.js';
 import { avanca, vencido } from './progresso.js';
+import { mostraPassos } from './passos.js';
 
 const LINGUAS = { java: 'Java', cs: 'C#' };
 const TAREFA = {
@@ -33,20 +34,26 @@ export function criaProgramar({ app, $, $$, guarda, foca, abre, janela, suave })
     saida(alvo, `Erro na linha ${x.linha}`, (x.saida ? x.saida + '\n' : '') + x.message, true);
   }
 
+  // roda o programa inteiro, ou uma chamada só, e mostra cada linha
+  function passoAPasso(alvo, codigo, l, chamada, fim) {
+    const prog = compila(codigo, l);
+    mostraPassos(alvo, { codigo, lang: l, gravacao: prog.grava(() => (chamada ? prog.chama(...chamada) : prog.roda())), fim, suave });
+  }
+
   /* editor livre: roda e mostra a saída */
   function experimenta(pai, codigo, l = lang) {
-    pai.innerHTML = `${janela(l === 'java' ? 'Exemplo.java' : 'Exemplo.cs', '<div class="editor"></div>', '<button class="btn pri rodar">Rodar</button>')}<div class="resultado" aria-live="polite"></div>`;
+    pai.innerHTML = `${janela(l === 'java' ? 'Exemplo.java' : 'Exemplo.cs', '<div class="editor"></div>', '<button class="btn ver">Passo a passo</button><button class="btn pri rodar">Rodar</button>')}<div class="resultado" aria-live="polite"></div>`;
     const alvo = $('.resultado', pai);
     const roda = () => { ed.erro(0); try { saida(alvo, 'O que apareceu na tela', compila(ed.pega(), l).roda() || '(nada foi mostrado)'); } catch (x) { mostraErro(alvo, x, ed); } };
     const ed = criaEditor($('.editor', pai), { codigo, lang: l, rotulo: 'Exemplo editável', aoRodar: roda });
     $('.rodar', pai).onclick = roda;
+    $('.ver', pai).onclick = () => { ed.erro(0); try { passoAPasso(alvo, ed.pega(), l); } catch (x) { mostraErro(alvo, x, ed); } };
   }
 
   /* ---------- início do curso ---------- */
   function curso() {
     const n = EXERCICIOS.filter(feito).length, prox = proximo(), rev = pendentes().length;
-    app.innerHTML = `<div class="wrap fase">
-<h1 tabindex="-1">Aprenda programando</h1>
+    app.innerHTML = `<header class="topo"><div class="wrap"><h1 tabindex="-1">Aprenda programando</h1></div></header><div class="wrap fase">
 <p class="lead estreito">Da primeira variável até classes, exceções e a validação de um CPF, em ${AULAS.length} aulas curtas. Você escreve código, roda aqui mesmo e recebe a correção na hora.</p>
 <div class="barra-curso">${seletor()}<div class="medidor" role="img" aria-label="${n} de ${EXERCICIOS.length} exercícios"><i style="width:${n / EXERCICIOS.length * 100}%"></i></div><span>${n} de ${EXERCICIOS.length} exercícios</span></div>
 <div class="botoes">${prox ? `<a class="btn pri" href="${n ? link(prox) : '#/aula/1'}">${n ? 'Continuar' : 'Começar a primeira aula'}</a>` : '<a class="btn pri" href="#trilhas">Agora, revise código de verdade</a>'}<a class="btn" href="#/treino">Treino rápido</a>${rev ? `<a class="btn" href="#/revisao">Revisar ${rev} ${rev === 1 ? 'exercício' : 'exercícios'}</a>` : ''}</div>
@@ -58,9 +65,8 @@ export function criaProgramar({ app, $, $$, guarda, foca, abre, janela, suave })
   /* ---------- aula ---------- */
   function aula(n) {
     const a = AULAS[n - 1], prox = a.ex.find(e => !feito(e));
-    app.innerHTML = `<div class="wrap fase">
-<div class="migalha"><a href="#/programar">Curso</a><span>Aula ${a.n} de ${AULAS.length}</span>${seletor()}</div>
-<h1 tabindex="-1">${a.t}</h1>
+    app.innerHTML = `<header class="topo"><div class="wrap"><div class="migalha"><a href="#/programar">Curso</a><span>Aula ${a.n} de ${AULAS.length}</span>${seletor()}</div>
+<h1 tabindex="-1">${a.t}</h1></div></header><div class="wrap fase">
 <div class="mesa aula"><div class="esq texto-aula">${a.texto.map(p => `<p>${esc(p)}</p>`).join('')}</div>
 <div><div id="exemplo"></div><p class="mude"><b>Agora mexa.</b> ${esc(a.mude)}</p></div></div>
 <h2 class="sub">Exercícios</h2>
@@ -72,9 +78,8 @@ export function criaProgramar({ app, $, $$, guarda, foca, abre, janela, suave })
   /* ---------- exercício ---------- */
   function exercicio(e, revisando) {
     let ajuda = false, erros = 0, acabou = false;
-    app.innerHTML = `<div class="wrap fase">
-<div class="migalha"><a href="#/aula/${e.aula.n}">Aula ${e.aula.n}: ${e.aula.t}</a><span>${revisando ? 'Revisão' : `Exercício ${e.n} de ${e.aula.ex.length}`}</span>${seletor()}</div>
-<h1 tabindex="-1">${esc(e.t)}</h1>
+    app.innerHTML = `<header class="topo"><div class="wrap"><div class="migalha"><a href="#/aula/${e.aula.n}">Aula ${e.aula.n}: ${e.aula.t}</a><span>${revisando ? 'Revisão' : `Exercício ${e.n} de ${e.aula.ex.length}`}</span>${seletor()}</div>
+<h1 tabindex="-1">${esc(e.t)}</h1></div></header><div class="wrap fase">
 <div class="mesa"><div class="esq"><div id="area"></div><div id="testes" aria-live="polite"></div></div>
 <aside class="painel lado"><div id="tarefa"><h2>${ROTULOS[e.tipo]}</h2>${(e.pedido || TAREFA[e.tipo]).split('\n\n').map(p => `<p>${esc(p)}</p>`).join('')}${e.apoio ? `<details><summary>Ver o código que usa o seu</summary>${bloco(e.apoio[lang], lang)}</details>` : ''}</div>
 <div id="ajuda"><h2>Travou?</h2><div id="dicas"></div><div class="pistas"></div></div><div id="fim"></div></aside></div></div>`;
@@ -89,8 +94,9 @@ export function criaProgramar({ app, $, $$, guarda, foca, abre, janela, suave })
       const prox = e.aula.ex[e.n], fila = pendentes().length;
       $('#ajuda').remove();
       $('#fim').innerHTML = `<div class="feito"><h2 tabindex="-1">${e.tipo === 'preveja' ? 'É isso mesmo' : 'Passou em todos os testes'}</h2><p>${esc(texto)}</p>
-${e.sol ? `<details><summary>Comparar com uma solução possível</summary>${bloco(e.sol[lang], lang)}</details>` : ''}
+${e.sol ? `<details><summary>Comparar com uma solução possível</summary>${bloco(e.sol[lang], lang)}</details>` : '<button class="btn" id="assiste">Ver passo a passo</button>'}
 <div class="botoes">${revisando ? `<button class="btn pri" id="segue">${fila ? 'Próxima revisão' : 'Terminar'}</button>` : `<a class="btn pri" href="${prox ? link(prox) : e.aula.n < AULAS.length ? `#/aula/${e.aula.n + 1}` : '#/programar'}">${prox ? 'Próximo exercício' : e.aula.n < AULAS.length ? 'Próxima aula' : 'Concluir o curso'}</a>`}</div></div>`;
+      $('#assiste')?.addEventListener('click', () => passoAPasso(testes, e.cod[lang], lang));
       $('#segue')?.addEventListener('click', () => { if (fila) { abre(); foca(); } else location.hash = '#/programar'; });
       $('#fim h2').focus({ preventScroll: true }); $('#fim').scrollIntoView({ block: 'nearest', behavior: suave() });
     }
@@ -101,7 +107,8 @@ ${e.sol ? `<details><summary>Comparar com uma solução possível</summary>${blo
       const total = codigo.split('\n').length, fora = x => x.linha > total; // o erro pode aparecer no código que usa a classe
       if (r.erro) { erros++; if (fora(r.erro)) saida(testes, 'O código que usa o seu não funcionou', r.erro.message, true); else mostraErro(testes, r.erro, ed); return; }
       const bons = r.casos.filter(c => c.ok).length;
-      testes.innerHTML = `<figure class="saida testes"><figcaption>${bons} de ${r.casos.length} testes passaram</figcaption><ul>${r.casos.map(c => `<li class="${c.ok ? 'ok' : 'nao-ok'}"><b>${c.ok ? 'Passou' : 'Falhou'}</b><code>${esc(c.chamada)}</code>${c.ok ? '' : `<span>${c.erro ? `${fora(c.erro) ? '' : `Linha ${c.erro.linha}: `}${esc(c.erro.message)}` : `Esperado: ${esc(c.esperado)}. Veio: ${esc(c.veio)}.`}</span>`}</li>`).join('')}</ul></figure>${r.falta ? `<p class="dica">${esc(r.falta)}</p>` : ''}`;
+      testes.innerHTML = `<figure class="saida testes"><figcaption>${bons} de ${r.casos.length} testes passaram</figcaption><ul>${r.casos.map(c => `<li class="${c.ok ? 'ok' : 'nao-ok'}"><b>${c.ok ? 'Passou' : 'Falhou'}</b><code>${esc(c.chamada)}</code>${c.ok ? '' : `<span>${c.erro ? `${fora(c.erro) ? '' : `Linha ${c.erro.linha}: `}${esc(c.erro.message)}` : `Esperado: ${esc(c.esperado)}. Veio: ${esc(c.veio)}.`}</span><button class="btn" data-caso="${r.casos.indexOf(c)}">Ver passo a passo</button>`}</li>`).join('')}</ul></figure><div id="filme"></div>${r.falta ? `<p class="dica">${esc(r.falta)}</p>` : ''}`;
+      $$('[data-caso]', testes).forEach(b => { b.onclick = () => { const x = r.casos[b.dataset.caso]; passoAPasso($('#filme'), e.apoio ? `${codigo}\n\n${e.apoio[lang]}` : codigo, lang, [e.fn[lang], e.testes[b.dataset.caso][0], e.ps, e.t0], x.erro ? '' : `O método devolveu ${x.veio}, e o esperado era ${x.esperado}.`); }; });
       const ruim = r.casos.find(c => c.erro && !fora(c.erro)); if (ruim) ed?.erro(ruim.erro.linha);
       mostra(testes);
       if (r.ok) concluir(ajuda ? 'Com um pouco de ajuda. Ele volta amanhã, para você tentar sem ela.' : 'Você resolveu por conta própria.'); else erros++;
@@ -164,15 +171,15 @@ ${e.sol ? `<details><summary>Comparar com uma solução possível</summary>${blo
   function revisao() {
     const e = pendentes()[0];
     if (e) { exercicio(e, true); return; }
-    app.innerHTML = `<div class="wrap fase"><h1 tabindex="-1">Nada para revisar hoje</h1><p class="lead estreito">Os exercícios que você resolve voltam depois de 1, 3, 7, 16 e 35 dias.</p><div class="botoes"><a class="btn pri" href="#/programar">Continuar o curso</a><a class="btn" href="#/treino">Treino rápido</a></div></div>`;
+    app.innerHTML = `<header class="topo"><div class="wrap"><h1 tabindex="-1">Nada para revisar hoje</h1></div></header><div class="wrap fase"><p class="lead estreito">Os exercícios que você resolve voltam depois de 1, 3, 7, 16 e 35 dias.</p><div class="botoes"><a class="btn pri" href="#/programar">Continuar o curso</a><a class="btn" href="#/treino">Treino rápido</a></div></div>`;
   }
 
   /* ---------- treino sem fim ---------- */
   let seguidas = 0;
   function treino() {
     let q = null, respondeu = false;
-    app.innerHTML = `<div class="wrap fase"><div class="migalha"><a href="#/programar">Curso</a><span>Treino rápido</span>${seletor()}</div>
-<h1 tabindex="-1">O que este código mostra?</h1>
+    app.innerHTML = `<header class="topo"><div class="wrap"><div class="migalha"><a href="#/programar">Curso</a><span>Treino rápido</span>${seletor()}</div>
+<h1 tabindex="-1">O que este código mostra?</h1></div></header><div class="wrap fase">
 <div class="mesa"><div class="esq"><div id="area"></div><form class="resposta"><label for="previsao">Sua resposta, uma linha para cada saída</label><textarea id="previsao" rows="2" spellcheck="false" autocapitalize="off"></textarea><button class="btn pri">Conferir</button></form><div id="testes" aria-live="polite"></div></div>
 <aside class="painel lado placar"><h2>Acertos seguidos</h2><p class="grande" id="seq"></p><p id="rec"></p><p>Os números mudam a cada rodada, então não dá para decorar. Dá para entender.</p></aside></div></div>`;
     ligaSeletor();
@@ -188,6 +195,8 @@ ${e.sol ? `<details><summary>Comparar com uma solução possível</summary>${blo
       const ok = confere(v, q.resposta); respondeu = true; seguidas = ok ? seguidas + 1 : 0; placar();
       $('#previsao').readOnly = true; $('.resposta button').textContent = 'Próximo código';
       saida($('#testes'), ok ? 'Certo. A saída é' : 'Não foi dessa vez. A saída é', q.resposta, !ok);
+      $('#testes').insertAdjacentHTML('beforeend', '<button class="btn" id="assiste">Ver passo a passo</button><div id="filme"></div>');
+      $('#assiste').onclick = () => passoAPasso($('#filme'), q.cod, lang);
     };
     nova(); placar();
   }
@@ -196,6 +205,7 @@ ${e.sol ? `<details><summary>Comparar com uma solução possível</summary>${blo
     experimenta, exemplo: () => AULAS[2].exemplo[lang], lingua: () => lang,
     resumo: () => ({ feitos: EXERCICIOS.filter(feito).length, total: EXERCICIOS.length, prox: proximo(), link }),
     zera() { feitos = {}; rascunhos = {}; guarda.por('curso', feitos); guarda.por('codigo', rascunhos); },
+    pontos: () => Object.keys(feitos).length * 50,
     tem: () => Object.keys(feitos).length > 0,
     // devolve [título, função que desenha] ou null
     rota(tipo, a, b) {

@@ -71,3 +71,16 @@ test('exceções: catch certo, mãe e filha, e laço sem fim não é capturado',
   assert.equal(roda('int b = 0; try { int a = 1 / b; } catch (DivideByZeroException) { Console.WriteLine("z"); }', 'cs'), 'z\n');
   erro('try { while (true) { } } catch (Exception e) { }', /não terminou/); erro('throw new IllegalStateException("fim");', /IllegalStateException: fim/); erro('try { }', /falta o catch/);
 });
+test('passo a passo: linha da vez, variáveis, métodos, objetos e erro', () => {
+  const g = (c, l = 'java') => { const p = compila(c, l); return p.grava(() => p.roda()); };
+  let r = g('int s = 0;\nfor (int i = 1; i <= 2; i++) {\n    s += i;\n}\nSystem.out.println(s);');
+  assert.deepEqual(r.passos.map(p => p.linha), [1, 2, 3, 2, 3, 2, 5, 0]);
+  assert.deepEqual(r.passos.at(-1).vars, [['s', '3']]); assert.equal(r.passos.at(-1).saida, '3\n');
+  assert.deepEqual(r.passos[3].vars, [['s', '1'], ['i', '2']]);
+  r = g('static int dobro(int n) {\n    return n * 2;\n}\nint x = dobro(4);');
+  assert.deepEqual([r.passos[1].metodo, r.passos[1].nivel, r.passos[1].vars], ['dobro', 2, [['n', '4']]]);
+  r = g('class P {\n    private int x = 1;\n    public void mais() {\n        x++;\n    }\n}\nP p = new P();\np.mais();\nList<String> l = new ArrayList<>();\nl.add("a");');
+  assert.deepEqual(r.passos.at(-1).vars, [['p', 'P(x: 2)'], ['l', '["a"]']]);
+  r = g('int a = 1;\nint b = a / 0;'); assert.equal(r.erro.linha, 2); assert.equal(r.passos.length, 2);
+  assert.equal(g('while (true) {\n}').cortado, true);
+});

@@ -58,7 +58,11 @@ async function programa(p, lang, nome) { // resolve o curso inteiro em uma lingu
   for (const a of AULAS) {
     await vai(p, `#/aula/${a.n}`); await mede(p, `${nome} aula ${a.n}`); await p.$eval('#app .rodar', b => b.click());
     if (!(await p.$eval('#app .resultado pre', e => e.textContent)).startsWith(compila(a.exemplo[lang], lang).roda().trim().split('\n')[0])) problemas.push(`${nome}: exemplo ${a.n}`);
-    if (a.n === 3) await foto('aula');
+    await p.$eval('#app .ver', b => b.click()); // o passo a passo termina com a mesma saída do programa
+    await p.$eval('#app .passo input', b => { b.value = b.max; b.dispatchEvent(new Event('input')); });
+    const fim = await p.$eval('#app .passo', e => [e.querySelector('.tela').textContent.trim(), e.querySelector('.conta').textContent]);
+    if (fim[0] !== compila(a.exemplo[lang], lang).roda().trim() || !fim[1].includes('Fim do programa')) problemas.push(`${nome}: passo a passo ${a.n}: ${fim[1]}`);
+    await mede(p, `${nome} passo ${a.n}`); if (a.n === 3) await foto('aula');
   }
   for (const e of EXERCICIOS) {
     await vai(p, `#/exercicio/${e.aula.n}/${e.n}`); await mede(p, `${nome} ${e.id}`);
@@ -66,6 +70,7 @@ async function programa(p, lang, nome) { // resolve o curso inteiro em uma lingu
     else if (e.tipo === 'monte') { if (e.id === 'aula6-2') { await p.evaluate(() => { for (const i of [0, 1, 2]) document.querySelector(`[data-peca="${i}"]`).click(); }); await foto('monte'); await p.evaluate(() => { while (document.querySelector('[data-tira]')) document.querySelector('[data-tira]').click(); }); } await pecas(p, e.sol[lang].split('\n')); }
     else {
       await p.$eval('#app .rodar', b => b.click()); if (await p.$('.feito')) problemas.push(`${e.id}: o código inicial passou`);
+      const filme = await p.$('#app [data-caso]'); if (filme) { await filme.evaluate(b => b.click()); if (!(await p.$('#filme .passo'))) problemas.push(`${nome} ${e.id}: sem passo a passo do teste`); await mede(p, `${nome} ${e.id} filme`); }
       if (e.id === 'aula5-3') await foto('erro');
       await p.evaluate(c => document.querySelector('#app .editor').editor.poe(c), e.sol[lang]); await p.$eval('#app .rodar', b => b.click());
       if (e.id === 'aula9-6') await foto('feito');
@@ -87,14 +92,17 @@ async function programa(p, lang, nome) { // resolve o curso inteiro em uma lingu
 async function fotos(p, nome, setores) {
   const foto = n => p.screenshot({ path: join(pasta, `${nome}-${n}.png`) });
   await espera(1500); await foto('inicio'); await mede(p, nome + ' início');
-  for (const i of setores) { await p.evaluate(k => document.querySelectorAll('.setor')[k].scrollIntoView({ block: 'center', behavior: 'instant' }), i); await espera(3500); await foto(`setor${i}`); }
+  for (const i of setores) { await p.evaluate(k => document.querySelectorAll('.setor')[k].scrollIntoView({ block: 'center', behavior: 'instant' }), i); await espera(300); await foto(`setor${i}`); }
+  await vai(p, '#/'); await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await espera(400);
+  const casa = await p.$$eval('#atalhos a', l => l.map(a => { const c = a.getBoundingClientRect(); return [c.x + c.width / 2, c.y + c.height / 2]; }));
+  if (!nome.startsWith('cel')) { await p.mouse.move(...casa[1]); await espera(300); await foto('aponta'); await p.mouse.click(casa[1][0], casa[1][1] - 40); await espera(200); if (await p.evaluate(() => location.hash) !== '#/trilha/dotnet') problemas.push(nome + ': clicar na peça não abriu a trilha'); await foto('trilha'); }
   await vai(p, '#/fase/java/4'); await p.evaluate(() => { document.querySelectorAll('[data-l]')[3].click(); document.querySelectorAll('[data-p]')[1].click(); }); await foto('fase');
   await clica(p, 'Pode subir'); await espera(4000); await foto('falhou');
   await vai(p, '#/fase/hacking/2'); await foto('lab');
 }
 async function telas(p) { // telas que as outras fotos não pegam
   const foto = n => p.screenshot({ path: join(pasta, `tela-${n}.png`) }), solido = i => p.evaluate(k => document.querySelectorAll('.solido')[k].scrollIntoView({ block: 'center', behavior: 'instant' }), i);
-  await solido(0); await espera(300); await foto('demo'); await solido(1); await espera(300); await foto('trilhas'); await solido(2); await espera(300); await foto('levar');
+  await solido(0); await espera(300); await foto('demo'); await solido(1); await espera(300); await foto('levar');
   await vai(p, '#/fase/java/3'); await clica(p, 'Pode subir'); await espera(700); await foto('certo');
   await vai(p, '#/fase/java/1'); await clica(p, 'Não sobe'); await foto('motivo'); await clica(p, TODAS[0].opcoes[0]); await espera(1800); await foto('barrou');
   await p.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await espera(300); await foto('licao');
