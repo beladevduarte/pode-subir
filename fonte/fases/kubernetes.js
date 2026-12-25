@@ -240,4 +240,222 @@ roleRef:
     peca: 'Liste exatamente quais ações são necessárias e crie uma Role só com elas, sem curingas nem cluster-admin.',
     fonte: ['Kubernetes: boas práticas de RBAC', 'https://kubernetes.io/docs/concepts/security/rbac-good-practices/'],
   },
+  {
+    t: 'O pod que não para em pé', arq: 'terminal do cluster',
+    objetivo: 'Descubra por que a API reinicia sem parar e corrija.',
+    cena: 'A publicação de hoje não sobe. O terminal aceita: kubectl get pods, kubectl describe pod NOME, kubectl logs NOME (com ou sem --previous) e kubectl set env deployment/api VARIAVEL=valor. O banco atende pelo nome postgres.',
+    campo: 'Comando', linhas: 1, inicial: 'kubectl get pods', rotulo: 'O que será executado',
+    previa: v => `$ ${v}`,
+    testa(v) {
+      const c = v.trim().replace(/\s+/g, ' ');
+      if (/^kubectl get pods?$/.test(c)) return { resposta: 'NAME       READY   STATUS             RESTARTS\napi-7f9c   0/1     CrashLoopBackOff   6\npostgres-0 1/1     Running            0' };
+      if (/^kubectl describe pod api-7f9c$/.test(c)) return { resposta: 'Imagem:        api:2.0.0 (baixada com sucesso)\nÚltimo estado: Terminated\nMotivo:        Error\nCódigo:        1\nEventos:       Back-off restarting failed container\n\nA imagem existe e o programa inicia. Ele mesmo está saindo com erro.' };
+      if (/^kubectl logs /.test(c) && c.includes('api-7f9c')) return { resposta: /(--previous|-p)\b/.test(c) ? 'Iniciando API 2.0.0\nERRO: variável BANCO_HOST não definida. Encerrando.' : 'Iniciando API 2.0.0\n\nO container atual acabou de nascer. O erro está no anterior: use --previous.' };
+      if (/^kubectl set env deployment\/api BANCO_HOST=postgres$/.test(c)) return { ok: true, resposta: 'deployment.apps/api env updated\n\nNAME       READY   STATUS    RESTARTS\napi-5d21   1/1     Running   0' };
+      if (/^kubectl set env deployment\/api /.test(c)) return { resposta: 'Variável alterada, mas a API continua reiniciando.\nLeia no log qual nome ela espera, e na cena, qual é o banco.' };
+      if (/postgres/.test(c)) return { resposta: 'O banco está saudável. O problema é na API.' };
+      return { resposta: 'Comando não reconhecido neste laboratório. Confira a escrita e o nome do pod.' };
+    },
+    solucao: 'kubectl set env deployment/api BANCO_HOST=postgres',
+    dicas: ['Copie o nome do pod e leia o log do container que morreu: kubectl logs api-7f9c --previous', 'Falta uma variável: kubectl set env deployment/api BANCO_HOST=postgres'],
+    venceu: 'A API voltou. Como evitar que se repita?', titulo: 'Problema resolvido',
+    opcoes: ['Pôr a variável no manifesto versionado, para a próxima publicação não perdê-la', 'Aumentar o número de réplicas', 'Remover as verificações de saúde', 'Reiniciar o cluster antes de cada publicação'],
+    porque: 'CrashLoopBackOff não é a causa: só avisa que o container morre e é reiniciado, com esperas cada vez maiores. A ordem que funciona é ver o estado, os eventos e o log anterior. E a correção feita à mão se perde na próxima publicação se não for para o arquivo.',
+    certo: `      containers:
+        - name: api
+          image: registro.example/api:2.0.0
+          env:
+            - name: BANCO_HOST
+              value: postgres`,
+    lang: 'yaml',
+    regra: 'Leia o estado, os eventos e o log anterior, nesta ordem. Depois corrija no arquivo.',
+    peca: 'Este pod está em CrashLoopBackOff. Diga quais comandos rodar e o que cada resultado indicaria, antes de sugerir mudanças.',
+    fonte: ['Kubernetes: depurar pods', 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/'],
+  },
+  {
+    t: 'Onde foram parar os pedidos?', arq: 'banco.yaml', lang: 'yaml',
+    pedido: 'Rodar o banco de dados da loja dentro do cluster.',
+    ia: 'Banco no ar! Configurei até um volume para os dados.',
+    cod: `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16.4
+          envFrom:
+            - secretRef: { name: banco }
+          volumeMounts:
+            - name: dados
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: dados
+»          emptyDir: {}`,
+    pistas: [
+      ['Gravar um pedido e reiniciar só o processo', 'Pedidos no banco: 1'],
+      ['Gravar um pedido e recriar o pod', 'Pedidos no banco: 0'],
+    ],
+    opcoes: ['O volume é temporário e some junto com o pod', 'O caminho /var/lib/postgresql/data é proibido', 'Banco de dados exige três réplicas', 'secretRef apaga os dados ao iniciar'],
+    porque: 'emptyDir existe enquanto o pod existir. Ele resiste a uma falha do processo, e por isso engana no teste. Quando o pod é recriado, por atualização ou troca de servidor, começa vazio. Dado importante pede um volume persistente, e também backup.',
+    depois: [['Dia 1', 'Versão publicada. Pedidos entrando.'], ['Dia 18', 'Um servidor do cluster passa por manutenção.'], ['Dia 18', 'O pod do banco é recriado em outra máquina, vazio.'], ['Dia 18', 'Dezoito dias de pedidos deixaram de existir.']],
+    certo: `apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  # selector e template como antes, sem o bloco "volumes"
+  volumeClaimTemplates:
+    - metadata: { name: dados }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests: { storage: 20Gi }`,
+    regra: 'Pod é descartável. Dado não. Teste apagando o pod.',
+    peca: 'O que acontece com os dados se este pod for apagado agora? Use armazenamento persistente e inclua o plano de backup.',
+    fonte: ['Kubernetes: volumes persistentes', 'https://kubernetes.io/docs/concepts/storage/persistent-volumes/'],
+  },
+  {
+    t: 'O banco na vitrine', arq: 'service.yaml', lang: 'yaml',
+    pedido: 'A API precisa conseguir se conectar ao banco.',
+    ia: 'Criei o Service. Agora a conexão funciona de qualquer lugar!',
+    cod: `apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+»  type: LoadBalancer
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432`,
+    pistas: [
+      ['Conectar a partir da API', 'postgres:5432 aceitou a conexão.'],
+      ['Ver os endereços do Service', 'CLUSTER-IP   10.96.14.7\nEXTERNAL-IP  203.0.113.50'],
+    ],
+    opcoes: ['O banco ganha um endereço público na internet', 'A porta 5432 só funciona com HTTPS', 'O nome do Service não pode ser igual ao do banco', 'Falta um Service para cada réplica da API'],
+    porque: 'LoadBalancer pede ao provedor de nuvem um endereço externo. A API está no mesmo cluster e só precisa de um ClusterIP, que é o padrão. Mesmo assim, por padrão qualquer pod alcança o banco: uma NetworkPolicy limita quem pode entrar, se a rede do cluster der suporte.',
+    depois: [['10:00', 'Versão publicada. A API conecta.'], ['10:40', 'Robôs que varrem a internet encontram a porta 5432.'], ['Dia 3', 'Milhares de tentativas de senha por hora.'], ['Dia 9', 'Uma delas funciona.']],
+    certo: `apiVersion: v1
+kind: Service
+metadata: { name: postgres }
+spec:
+  type: ClusterIP            # só dentro do cluster
+  selector: { app: postgres }
+  ports: [{ port: 5432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: postgres-so-api }
+spec:
+  podSelector: { matchLabels: { app: postgres } }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: api } }
+      ports: [{ port: 5432 }]`,
+    regra: 'Exponha só o que o público usa. Banco nunca é vitrine.',
+    peca: 'Quais Services deste projeto ficam acessíveis pela internet? Deixe internos os que não precisam e limite quem fala com o banco.',
+    fonte: ['Kubernetes: Services', 'https://kubernetes.io/docs/concepts/services-networking/service/'],
+  },
+  {
+    t: 'Faltou dizer quantos', arq: 'loja.yaml', lang: 'yaml',
+    pedido: 'A loja deve crescer sozinha nos horários de pico.',
+    ia: 'Tirei o número de réplicas do Deployment e deixei o HPA decidir.',
+    cod: `apiVersion: apps/v1
+kind: Deployment
+metadata: { name: loja }
+spec:
+  # sem "replicas": quem decide é o HPA
+  selector:
+    matchLabels: { app: loja }
+  template:
+    metadata:
+      labels: { app: loja }
+    spec:
+      containers:
+        - name: loja
+          image: registro.example/loja:4.1.0
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: loja }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: loja }
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }`,
+    pistas: [
+      ['Simular um pico de acessos', '14:00  3 pods\n14:03  7 pods\n14:20  3 pods'],
+      ['Publicar uma versão durante o pico', 'Antes: 7 pods   Depois: 7 pods'],
+    ],
+    opcoes: ['Sem "replicas", o Deployment não cria nenhum pod', 'O HPA exige limite de CPU para funcionar', 'O mínimo deveria ser zero para economizar', 'Deployment e HPA não podem ter o mesmo nome'],
+    porque: 'Quando o HPA está ativo, deixar replicas no arquivo atrapalha: cada publicação voltaria ao número fixo, até no meio do pico. A porcentagem é calculada sobre o requests de CPU, que está definido. O cluster só precisa ter o servidor de métricas instalado.',
+    depois: [['Qui', 'Versão publicada.'], ['Sex 20:00', 'A promoção começa e a loja vai de 3 para 11 pods.'], ['Sex 23:30', 'O movimento cai e a loja volta a 3.']],
+    regra: 'Uma decisão, um dono. Se o HPA escala, o arquivo não fixa o número.',
+    peca: 'Explique como o HPA calcula o número de pods aqui e o que acontece quando eu publico durante um pico.',
+    fonte: ['Kubernetes: escala horizontal', 'https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/'],
+  },
+  {
+    t: 'Três ovos, uma cesta', arq: 'pagamentos.yaml', lang: 'yaml',
+    pedido: 'O serviço de pagamentos não pode parar se um servidor cair.',
+    ia: 'São três réplicas! Se uma cair, as outras duas continuam.',
+    cod: `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pagamentos
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: pagamentos }
+  template:
+    metadata:
+      labels: { app: pagamentos }
+    spec:
+»      nodeSelector:
+»        kubernetes.io/hostname: servidor-1
+      containers:
+        - name: pagamentos
+          image: registro.example/pagamentos:3.3.1
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 256Mi }`,
+    pistas: [
+      ['Apagar um dos pods', 'Dois pods atendem. O terceiro volta em 5 s.'],
+      ['Ver onde cada pod está', 'pagamentos-a  servidor-1\npagamentos-b  servidor-1\npagamentos-c  servidor-1'],
+    ],
+    opcoes: ['As três réplicas ficam presas na mesma máquina', 'Três réplicas é o máximo permitido', 'O número de réplicas precisa ser par', 'nodeSelector só funciona com bancos de dados'],
+    porque: 'Réplica protege contra a queda de um pod. Para proteger contra a queda de uma máquina, elas precisam estar em máquinas diferentes. O nodeSelector prendeu todas no servidor-1. Retire essa trava e peça ao cluster que as espalhe.',
+    depois: [['Dia 1', 'Versão publicada, com três réplicas.'], ['Dia 33', 'O servidor-1 queima a fonte de energia.'], ['Dia 33', 'As três réplicas caem juntas.'], ['Dia 33', 'Elas não sobem em outro lugar, porque só aceitam o servidor-1.']],
+    certo: `    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels: { app: pagamentos }
+      containers:
+        - name: pagamentos
+          image: registro.example/pagamentos:3.3.1`,
+    regra: 'Pergunte o que cai junto. Réplica no mesmo lugar não é reserva.',
+    peca: 'Espalhe as réplicas entre servidores e descreva o que acontece com o serviço se cada máquina cair.',
+    fonte: ['Kubernetes: espalhar pods', 'https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/'],
+  },
 ];
