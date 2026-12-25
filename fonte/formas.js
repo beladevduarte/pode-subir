@@ -75,6 +75,14 @@ const chave = monta([
   [20, () => { const k = floor(r(3)), l = [.42, .28, .5][k]; return soma(caixa(l, .13, .12), .12 + l, -1.35 - k * .4); }, LILAS],
 ]);
 
+const terminal = monta([
+  [40, () => caixa(2.35, 1.65, .16), [1, .62, .42]],
+  [12, () => [r(2.35, -2.35), 1.15 + r(.03, -.03), .17], BRANCO],
+  [8, () => { const k = floor(r(3)), g = r(TAU), q = .11 * sqrt(random()); return [-2.02 + k * .36 + cos(g) * q, 1.4 + sin(g) * q, .19]; }, () => [ROSA, SOL, VERDE][floor(r(3))]],
+  [28, () => { const t = random(), l = random() < .5 ? 1 : -1; return [-1.65 + t * .85 + r(.09, -.09), l * (.75 - t * .75) - .2 + r(.09, -.09), r(.22, .1)]; }, VERDE],
+  [12, () => [r(.75, -.45), -.95 + r(.08, -.08), r(.22, .1)], BRANCO],
+]);
+
 const naEsfera = (la, lo, q) => [cos(la) * cos(lo) * q, sin(la) * q, cos(la) * sin(lo) * q];
 const pontas = Array.from({ length: 14 }, () => [r(1.1, -1.1), r(TAU)]);
 const globo = monta([
@@ -96,5 +104,5 @@ const escudo = monta([
 
 export const FORMAS = {
   foguete: { f: foguete, fogo: 1, sobe: .55 }, xicara: { f: xicara, incl: .32 }, sustenido: { f: sustenido }, leme: { f: leme, rola: .25 },
-  cadeado: { f: cadeado }, chave: { f: chave, incl: .1 }, globo: { f: globo, giro: .22 }, escudo: { f: escudo },
+  cadeado: { f: cadeado }, terminal: { f: terminal }, chave: { f: chave, incl: .1 }, globo: { f: globo, giro: .22 }, escudo: { f: escudo },
 };

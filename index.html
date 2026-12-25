@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pode Subir? O jogo de revisar código feito por IA</title>
-<meta name="description" content="Jogo gratuito para aprender a revisar código feito por IA. Trilhas de Java, C# e .NET, Kubernetes, hacking ético, criptografia e segurança na internet.">
+<meta name="description" content="Jogo gratuito para aprender a revisar código feito por IA. Trilhas de Java, C# e .NET, Kubernetes, Linux, hacking ético, criptografia e segurança na internet.">
 <meta name="theme-color" content="#080a12">
 <link rel="canonical" href="https://beladevduarte.github.io/pode-subir/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Pode Subir? A IA escreveu. Você decide.">
-<meta property="og:description" content="39 fases para aprender a revisar código feito por IA e se proteger na internet. Grátis e sem cadastro.">
+<meta property="og:description" content="48 fases para aprender a revisar código feito por IA e se proteger na internet. Grátis e sem cadastro.">
 <meta property="og:url" content="https://beladevduarte.github.io/pode-subir/">
 <meta property="og:image" content="https://beladevduarte.github.io/pode-subir/capa.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -35,7 +35,7 @@
       <h1>A IA escreveu. Pode subir?</h1>
       <p class="lead">Um jogo para aprender a revisar código. Você lê o que a IA fez, investiga e decide se vai para produção. Depois, vê o que aconteceu.</p>
       <div class="botoes"><a class="btn pri" id="comecar" href="#/fase/java/1">Jogar a primeira fase</a><a class="btn" href="#trilhas">Escolher uma trilha</a></div>
-      <p class="mini">39 fases em seis trilhas. Grátis e sem cadastro.</p>
+      <p class="mini">48 fases em sete trilhas. Grátis e sem cadastro.</p>
     </div>
     <div class="vitrine" data-forma="foguete"></div>
   </section>
@@ -58,8 +58,8 @@ Pedido:   PAGO</pre></figure></div>
 
   <div id="trilhas">
   <section class="setor wrap" style="--cor:#ffc46b"><div class="vitrine" data-forma="xicara"></div>
-    <div class="painel"><h2>Java</h2><p class="prog" data-prog="java">6 fases</p>
-    <p>Permissão, dinheiro, exceções, concorrência e testes que provam alguma coisa.</p>
+    <div class="painel"><h2>Java</h2><p class="prog" data-prog="java">9 fases</p>
+    <p>Permissão, dinheiro, comparações, exceções, concorrência e testes que provam alguma coisa.</p>
     <details><summary>O que aparece na tela?<code>System.out.println(0.1 * 3 == 0.3);</code></summary><p><b>false.</b> O tipo double guarda uma aproximação, e a conta dá 0.30000000000000004. Por isso, dinheiro pede BigDecimal.</p></details>
     <a class="btn pri" href="#/trilha/java">Abrir trilha de Java</a></div></section>
 
@@ -75,19 +75,25 @@ Pedido:   PAGO</pre></figure></div>
     <details><summary>Um Secret do Kubernetes é criptografado?<code>senha: c2VuaGExMjM=</code></summary><p><b>Por padrão, não.</b> Isso é base64, que qualquer pessoa reverte. É preciso limitar quem lê e ativar a criptografia no cluster.</p></details>
     <a class="btn pri" href="#/trilha/kubernetes">Abrir trilha de Kubernetes</a></div></section>
 
-  <section class="setor inv wrap" style="--cor:#ff8fc7"><div class="vitrine" data-forma="cadeado"></div>
+  <section class="setor inv wrap" style="--cor:#ff9f6b"><div class="vitrine" data-forma="terminal"></div>
+    <div class="painel"><h2>Linux e terminal</h2><p class="prog" data-prog="linux">6 fases</p>
+    <p>Registros, permissões, scripts que apagam demais, instalação segura e backup.</p>
+    <details><summary>O que este comando libera?<code>chmod 777 config.php</code></summary><p><b>Tudo, para todos.</b> Qualquer usuário ou programa do servidor pode ler, alterar e executar o arquivo.</p></details>
+    <a class="btn pri" href="#/trilha/linux">Abrir trilha de Linux</a></div></section>
+
+  <section class="setor wrap" style="--cor:#ff8fc7"><div class="vitrine" data-forma="cadeado"></div>
     <div class="painel"><h2>Hacking ético</h2><p class="prog" data-prog="hacking">8 fases</p>
     <p>Seis laboratórios para explorar e corrigir, e o limite que separa teste de invasão.</p>
     <details><summary>Esconder o botão impede alguém de excluir?<code>botaoExcluir.hidden = true;</code></summary><p><b>Não.</b> Dá para enviar o pedido direto ao servidor, sem botão nenhum. Quem precisa conferir a permissão é o servidor.</p></details>
     <a class="btn pri" href="#/trilha/hacking">Abrir laboratórios</a></div></section>
 
-  <section class="setor wrap" style="--cor:#62dbe8"><div class="vitrine" data-forma="chave"></div>
+  <section class="setor inv wrap" style="--cor:#62dbe8"><div class="vitrine" data-forma="chave"></div>
     <div class="painel"><h2>Criptografia</h2><p class="prog" data-prog="criptografia">6 fases</p>
     <p>Quebre códigos históricos e reconheça os mesmos erros no código de hoje.</p>
     <details><summary>Dá para descobrir a senha a partir deste hash?<code>5E884898DA28047151D0E56F…</code></summary><p><b>Sim, por tentativa.</b> É o SHA-256 da palavra "password". Ninguém reverte a conta, mas testar palavras comuns leva um instante.</p></details>
     <a class="btn pri" href="#/trilha/criptografia">Abrir trilha de criptografia</a></div></section>
 
-  <section class="setor inv wrap" style="--cor:#3fe08e"><div class="vitrine" data-forma="globo"></div>
+  <section class="setor wrap" style="--cor:#3fe08e"><div class="vitrine" data-forma="globo"></div>
     <div class="painel"><h2>Segurança na internet</h2><p class="prog" data-prog="internet">7 fases</p>
     <p>Mensagens falsas, senhas, códigos de acesso, pacotes inventados e o que não colar no chat. Não precisa saber programar.</p>
     <details><summary>O cadeado do navegador prova que o site é honesto?<code>https://promocao-imperdivel.example</code></summary><p><b>Não.</b> Ele diz que a conexão é cifrada. Um site falso também pode ter cadeado, então confira o endereço.</p></details>
@@ -99,7 +105,7 @@ Pedido:   PAGO</pre></figure></div>
     <p class="lead">Cada fase concluída guarda uma regra e um pedido pronto no seu caderno. Copie e use quando a IA entregar código de verdade.</p>
     <div class="botoes"><a class="btn pri" href="#/caderno">Abrir o caderno</a></div></div>
     <ul class="duvidas">
-      <li><b>Preciso saber programar?</b> Para Java, C#, Kubernetes, hacking e criptografia, ajuda conhecer o básico. Segurança na internet é para qualquer pessoa.</li>
+      <li><b>Preciso saber programar?</b> Para Java, C#, Kubernetes, Linux, hacking e criptografia, ajuda conhecer o básico. Segurança na internet é para qualquer pessoa.</li>
       <li><b>Onde fica meu progresso?</b> Só neste navegador. Não há cadastro, e suas respostas não são enviadas a ninguém.</li>
       <li><b>O laboratório ataca algum site?</b> Não. É tudo simulado dentro da página.</li>
     </ul>
@@ -109,7 +115,7 @@ Pedido:   PAGO</pre></figure></div>
 <main id="app" hidden></main>
 <noscript><p class="wrap">O jogo precisa de JavaScript ligado no navegador.</p></noscript>
 
-<footer><div class="wrap"><span>Feito por <a href="https://beladevduarte.github.io">Isabela Duarte</a></span><a href="https://github.com/beladevduarte/pode-subir">Código no GitHub</a><span>Java, .NET e Kubernetes são marcas de seus donos. Este projeto é independente.</span></div></footer>
+<footer><div class="wrap"><span>Feito por <a href="https://beladevduarte.github.io">Isabela Duarte</a></span><a href="https://github.com/beladevduarte/pode-subir">Código no GitHub</a><span>Java, .NET, Kubernetes e Linux são marcas de seus donos. Este projeto é independente.</span></div></footer>
 <script src="jogo.min.js" defer></script>
 </body>
 </html>

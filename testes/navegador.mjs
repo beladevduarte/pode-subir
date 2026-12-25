@@ -61,7 +61,7 @@ async function telas(p) { // telas que as outras fotos não pegam
   await vai(p, '#/fase/java/3'); await clica(p, 'Pode subir'); await espera(700); await foto('certo');
   await vai(p, '#/fase/java/1'); await clica(p, 'Não sobe'); await foto('motivo'); await clica(p, TODAS[0].opcoes[0]); await espera(1800); await foto('barrou');
   await p.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await espera(300); await foto('licao');
-  await vai(p, '#/fase/criptografia/5'); await foto('cripto');
+  await vai(p, '#/fase/linux/3'); await foto('cripto');
   await vai(p, '#/trilha/java'); await espera(1500); await foto('trilha'); await vai(p, '#/caderno'); await foto('caderno');
 }
 const tarefas = {
@@ -70,7 +70,7 @@ const tarefas = {
   joga: async () => joga(await pagina(1280, 800, false, false)),
   jogaCelular: async () => joga(await pagina(360, 740, true, false)),
   computadorA: async () => fotos(await pagina(1440, 900, false, true), 'pc', [0, 1, 2]),
-  computadorB: async () => fotos(await pagina(1440, 900, false, true), 'pcb', [4, 5]),
+  computadorB: async () => fotos(await pagina(1440, 900, false, true), 'pcb', [3, 5]),
   celular: async () => fotos(await pagina(390, 844, true, true), 'cel', [0]),
 };
 await Promise.all(Object.entries(tarefas).map(([n, f]) => f().catch(e => problemas.push(`${n}: ${e.message}`))));

@@ -199,4 +199,94 @@ void aplicaDescontoDeDezPorCento() {
     peca: 'Teste a classe real. Use mock só para dependências externas e me diga qual mudança no código faria cada teste falhar.',
     fonte: ['Martin Fowler: mocks e stubs', 'https://martinfowler.com/articles/mocksArentStubs.html'],
   },
+  {
+    t: 'Funciona até o cliente 127', arq: 'PermissaoPedido.java', lang: 'java',
+    pedido: 'Conferir se o pedido pertence a quem está pedindo.',
+    ia: 'Comparo os dois ids. Testei com vários clientes e funcionou.',
+    cod: `public class PermissaoPedido {
+
+    public void conferir(Pedido pedido, Usuario usuario) {
+        Long dono = pedido.getClienteId();
+        Long quemPede = usuario.getId();
+
+»        if (dono != quemPede) {
+            throw new AcessoNegadoException();
+        }
+    }
+}`,
+    pistas: [
+      ['Cliente 42 abre o próprio pedido', 'Acesso liberado.'],
+      ['Cliente 1042 abre o próprio pedido', 'dono = 1042, quemPede = 1042\nAcessoNegadoException'],
+    ],
+    opcoes: ['Compara objetos Long com !=, e não os valores', 'A exceção deveria ser devolvida com return', 'Ids não podem ser do tipo Long', 'O método deveria ser static'],
+    porque: 'Long, com letra maiúscula, é um objeto. Com != o Java pergunta se é o mesmo objeto, e não o mesmo número. Ele reaproveita objetos de -128 a 127, então com ids pequenos parece funcionar. Use equals. O mesmo vale para String e Integer.',
+    depois: [['Dia 1', 'Versão publicada. A loja tem 90 clientes.'], ['Dia 25', 'O cliente 128 não consegue abrir o próprio pedido.'], ['Dia 26', 'Ninguém consegue repetir o erro com as contas de teste, que têm ids baixos.'], ['Dia 40', 'Todo cliente novo está bloqueado.']],
+    certo: `if (!Objects.equals(pedido.getClienteId(), usuario.getId())) {
+    throw new AcessoNegadoException();
+}`,
+    regra: 'Em Java, objeto se compara com equals, não com ==.',
+    peca: 'Compare Long, Integer e String com equals. Teste com ids maiores que 127.',
+    fonte: ['Java: Long.valueOf', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html#valueOf(long)'],
+  },
+  {
+    t: 'O cupom usado duas vezes', arq: 'Cupom.java', lang: 'java',
+    pedido: 'Impedir que o mesmo cupom seja usado mais de uma vez na compra.',
+    ia: 'Guardo os cupons em um HashSet, que não aceita repetidos.',
+    cod: `public class Cupom {
+    private final String codigo;
+
+    public Cupom(String codigo) {
+        this.codigo = codigo;
+    }
+
+»    @Override
+»    public boolean equals(Object outro) {
+        return outro instanceof Cupom c && c.codigo.equals(codigo);
+    }
+}
+
+// na compra
+Set<Cupom> usados = new HashSet<>();
+if (!usados.add(new Cupom(texto))) throw new CupomRepetidoException();`,
+    pistas: [
+      ['Comparar dois cupons NATAL', 'new Cupom("NATAL").equals(new Cupom("NATAL"))\ntrue'],
+      ['Usar NATAL duas vezes na compra', 'Cupons usados: [NATAL, NATAL]\nDesconto aplicado duas vezes.'],
+    ],
+    opcoes: ['Tem equals, mas falta hashCode, e o HashSet não acha o repetido', 'HashSet aceita repetidos; o certo seria ArrayList', 'O campo codigo não pode ser final', 'equals deveria receber um Cupom, e não um Object'],
+    porque: 'O HashSet usa o hashCode para decidir em que gaveta procurar, e só depois chama o equals. Sem hashCode próprio, dois cupons iguais quase sempre caem em gavetas diferentes e nunca são comparados. Os dois métodos andam juntos. Um record já cria ambos.',
+    depois: [['Sex', 'Versão publicada para a promoção.'], ['Sáb', 'Alguém repete o cupom de 50% e leva o produto de graça.'], ['Sáb', 'O truque se espalha em grupos de ofertas.'], ['Seg', '380 pedidos saíram sem pagamento.']],
+    certo: `// o record já traz equals e hashCode coerentes
+public record Cupom(String codigo) { }`,
+    regra: 'Escreveu equals? Escreva hashCode junto, ou use record.',
+    peca: 'Garanta equals e hashCode com os mesmos campos e teste o objeto dentro de um HashSet.',
+    fonte: ['Java: contrato de equals e hashCode', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#hashCode()'],
+  },
+  {
+    t: 'O construtor sem atribuição', arq: 'Pedido.java', lang: 'java',
+    pedido: 'Criar um pedido que não possa ser alterado depois de pronto.',
+    ia: 'Usei um record com validação e uma cópia da lista.',
+    cod: `public record Pedido(long id, List<Item> itens) {
+
+    public Pedido {
+        itens = List.copyOf(itens);
+        if (itens.isEmpty()) {
+            throw new IllegalArgumentException("Pedido sem itens");
+        }
+    }
+
+    public int quantidadeDeItens() {
+        return itens.size();
+    }
+}`,
+    pistas: [
+      ['Mudar a lista original depois de criar', 'lista.add(brinde)\npedido.quantidadeDeItens()  2, sem mudança'],
+      ['Tentar mudar pela lista do pedido', 'pedido.itens().add(brinde)\nUnsupportedOperationException'],
+    ],
+    opcoes: ['O id nunca é guardado, porque falta this.id = id', 'Quem criou a lista ainda consegue alterar o pedido', 'O construtor deveria declarar os parâmetros', 'List.copyOf devolve sempre uma lista vazia'],
+    porque: 'Essa é a forma compacta do construtor de um record: ela valida e ajusta os valores, e o Java guarda os campos no final. A cópia protege contra mudanças de fora. Só um cuidado: a lista não muda, mas os itens dentro dela também precisam ser imutáveis.',
+    depois: [['09:00', 'Versão publicada.'], ['15:00', 'Outra parte do sistema mexe na lista original. O pedido continua igual.'], ['18:00', 'Notas e pedidos batem.']],
+    regra: 'O que não muda não surpreende. Prefira dados imutáveis.',
+    peca: 'Use record e cópias defensivas. Mostre em um teste que alterar a lista original não muda o objeto.',
+    fonte: ['Java: List.copyOf', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html#copyOf(java.util.Collection)'],
+  },
 ];

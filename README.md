@@ -10,9 +10,10 @@ A IA entrega um código que funciona e garante que está pronto. Quem joga lê, 
 
 | Trilha | Fases | Temas |
 | --- | --- | --- |
-| Java | 6 | permissão, dinheiro, exceções, concorrência, testes |
+| Java | 9 | permissão, dinheiro, exceções, concorrência, testes, igualdade, imutabilidade |
 | C# e .NET | 6 | SQL, dados de entrada, HttpClient, N+1, repetição |
 | Kubernetes | 6 | segredos, privilégios, limites, probes, RBAC |
+| Linux e terminal | 6 | registros, permissões, scripts, instalação, backup, sudo |
 | Hacking ético | 8 | adulteração de preço, injeção de SQL, XSS, travessia de diretórios, SSRF, escopo, senha de fábrica, isolamento |
 | Criptografia | 6 | cifra de César, frequência, modo do AES, senhas, reuso de chave, HMAC |
 | Segurança na internet | 7 | golpes, senhas, códigos de acesso, pacotes falsos, dados no chat |
@@ -28,7 +29,7 @@ npm test
 node testes/navegador.mjs
 ```
 
-O último comando abre um Chrome sem janela, joga as 39 fases no computador e no celular e salva fotos em `capturas/`.
+O último comando abre um Chrome sem janela, joga as 48 fases no computador e no celular e salva fotos em `capturas/`.
 
 ## Criar uma fase
 
