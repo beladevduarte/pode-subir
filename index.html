@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pode Subir? O jogo de revisar código feito por IA</title>
-<meta name="description" content="Jogo gratuito para aprender a revisar código feito por IA. Trilhas de Java, C# e .NET, Kubernetes, Linux, hacking ético, criptografia e segurança na internet.">
+<title>Pode Subir? Aprenda a programar e a revisar código jogando</title>
+<meta name="description" content="Curso e jogo gratuitos. Aprenda a programar em Java e C# direto no navegador e a revisar código feito por IA, com trilhas de código limpo, Kubernetes, Linux, hacking ético e segurança.">
 <meta name="theme-color" content="#080a12">
 <link rel="canonical" href="https://beladevduarte.github.io/pode-subir/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Pode Subir? A IA escreveu. Você decide.">
-<meta property="og:description" content="53 fases para aprender a revisar código feito por IA e se proteger na internet. Grátis e sem cadastro.">
+<meta property="og:description" content="Escreva Java e C# no navegador, com correção na hora, e jogue 69 fases de revisão de código e segurança. Grátis e sem cadastro.">
 <meta property="og:url" content="https://beladevduarte.github.io/pode-subir/">
 <meta property="og:image" content="https://beladevduarte.github.io/pode-subir/capa.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -25,7 +25,7 @@
 <canvas id="espaco" aria-hidden="true"></canvas>
 <nav aria-label="Principal">
   <a class="logo" href="#/">Pode Subir<i>?</i></a>
-  <div class="links"><a href="#trilhas" data-rota="trilha">Trilhas</a><a href="#/caderno" data-rota="caderno">Caderno</a></div>
+  <div class="links"><a href="#/programar" data-rota="programar">Programar</a><a href="#trilhas" data-rota="trilha">Revisar</a><a href="#/caderno" data-rota="caderno">Caderno</a></div>
   <button id="mov" aria-pressed="false" aria-label="Movimento da página"><i></i><span>Ligar movimento</span></button>
 </nav>
 
@@ -33,16 +33,30 @@
   <section class="hero wrap">
     <div>
       <h1>A IA escreveu. Pode subir?</h1>
-      <p class="lead">Um jogo para aprender a revisar código. Você lê o que a IA fez, investiga e decide se vai para produção. Depois, vê o que aconteceu.</p>
-      <div class="botoes"><a class="btn pri" id="comecar" href="#/fase/java/1">Jogar a primeira fase</a><a class="btn" href="#trilhas">Escolher uma trilha</a></div>
-      <p class="mini">53 fases em sete trilhas. Grátis e sem cadastro.</p>
+      <p class="lead">Aprenda a programar em Java e C# escrevendo código de verdade. Depois, revise o que a IA fez, decida se vai para produção e veja o que acontece.</p>
+      <div class="botoes"><a class="btn pri" id="programar" href="#/programar">Aprender a programar</a><a class="btn" id="comecar" href="#/fase/java/1">Revisar meu primeiro código</a></div>
+      <p class="mini">9 aulas, 36 exercícios e 69 fases. Grátis e sem cadastro.</p>
     </div>
     <div class="vitrine" data-forma="foguete"></div>
   </section>
 
   <section class="solido"><div class="wrap dupla">
     <div>
-      <h2>Como se joga</h2>
+      <h2>Programe aqui mesmo</h2>
+      <p class="lead">Não precisa instalar nada. Mude um número, rode e veja o que acontece.</p>
+      <ol class="regras">
+        <li><b>Leia e preveja.</b> Entender código vem antes de escrever.</li>
+        <li><b>Monte e conserte.</b> Ponha linhas em ordem e ache o erro.</li>
+        <li><b>Escreva o seu.</b> Os testes conferem na hora e mostram o que faltou.</li>
+      </ol>
+      <div class="botoes"><a class="btn pri" href="#/programar">Ver as aulas</a><a class="btn" href="#/treino">Treino rápido</a></div>
+    </div>
+    <div id="demo"></div>
+  </div></section>
+
+  <section class="wrap faixa"><div class="dupla">
+    <div>
+      <h2>Depois, revise o que a IA escreveu</h2>
       <ol class="regras">
         <li><b>Leia o pedido e o código.</b> Ele funciona, e a IA garante que está pronto.</li>
         <li><b>Investigue.</b> Marque linhas suspeitas e rode testes. Cada teste custa pontos.</li>
@@ -56,45 +70,53 @@
 Pedido:   PAGO</pre></figure></div>
   </div></section>
 
-  <div id="trilhas">
+  <section class="solido" id="trilhas"><div class="wrap"><h2>Escolha uma trilha</h2><ul id="atalhos"></ul></div></section>
+
+  <div class="setores">
   <section class="setor wrap" style="--cor:#ffc46b"><div class="vitrine" data-forma="xicara"></div>
-    <div class="painel"><h2>Java</h2><p class="prog" data-prog="java">9 fases</p>
+    <div class="painel"><h2>Java</h2><p class="prog" data-prog="java">10 fases</p>
     <p>Permissão, dinheiro, comparações, exceções, concorrência e testes que provam alguma coisa.</p>
     <details><summary>O que aparece na tela?<code>System.out.println(0.1 * 3 == 0.3);</code></summary><p><b>false.</b> O tipo double guarda uma aproximação, e a conta dá 0.30000000000000004. Por isso, dinheiro pede BigDecimal.</p></details>
     <a class="btn pri" href="#/trilha/java">Abrir trilha de Java</a></div></section>
 
-  <section class="setor inv wrap" style="--cor:#b9a4f5"><div class="vitrine" data-forma="sustenido"></div>
-    <div class="painel"><h2>C# e .NET</h2><p class="prog" data-prog="dotnet">6 fases</p>
+  <section class="setor wrap" style="--cor:#b9a4f5"><div class="vitrine" data-forma="sustenido"></div>
+    <div class="painel"><h2>C# e .NET</h2><p class="prog" data-prog="dotnet">8 fases</p>
     <p>Entity Framework, dados de entrada, conexões, desempenho e regras sem repetição.</p>
     <details><summary>Quanto vale o total?<code>decimal total = 10 / 4;</code></summary><p><b>2.</b> Os dois números são inteiros, então a divisão descarta o resto antes de virar decimal. Com 10m / 4, o resultado é 2,5.</p></details>
     <a class="btn pri" href="#/trilha/dotnet">Abrir trilha de C# e .NET</a></div></section>
 
+  <section class="setor wrap" style="--cor:#d3ef6a"><div class="vitrine" data-forma="diamante"></div>
+    <div class="painel"><h2>Código limpo</h2><p class="prog" data-prog="limpo">8 fases</p>
+    <p>Nomes, comentários, efeitos escondidos, refatoração segura, arquitetura e leitura de erros.</p>
+    <details><summary>O que este true quer dizer?<code>enviar(pedido, true, false);</code></summary><p><b>Não dá para saber sem abrir o método.</b> Dois métodos com nomes claros, ou um tipo próprio, contam a intenção para quem lê.</p></details>
+    <a class="btn pri" href="#/trilha/limpo">Abrir trilha de código limpo</a></div></section>
+
   <section class="setor wrap" style="--cor:#6aa9ff"><div class="vitrine" data-forma="leme"></div>
-    <div class="painel"><h2>Kubernetes</h2><p class="prog" data-prog="kubernetes">11 fases</p>
+    <div class="painel"><h2>Kubernetes</h2><p class="prog" data-prog="kubernetes">12 fases</p>
     <p>Segredos, permissões, limites, dados que somem, escala e diagnóstico de falhas.</p>
     <details><summary>Um Secret do Kubernetes é criptografado?<code>senha: c2VuaGExMjM=</code></summary><p><b>Por padrão, não.</b> Isso é base64, que qualquer pessoa reverte. É preciso limitar quem lê e ativar a criptografia no cluster.</p></details>
     <a class="btn pri" href="#/trilha/kubernetes">Abrir trilha de Kubernetes</a></div></section>
 
-  <section class="setor inv wrap" style="--cor:#ff9f6b"><div class="vitrine" data-forma="terminal"></div>
-    <div class="painel"><h2>Linux e terminal</h2><p class="prog" data-prog="linux">6 fases</p>
+  <section class="setor wrap" style="--cor:#ff9f6b"><div class="vitrine" data-forma="terminal"></div>
+    <div class="painel"><h2>Linux e terminal</h2><p class="prog" data-prog="linux">8 fases</p>
     <p>Registros, permissões, scripts que apagam demais, instalação segura e backup.</p>
     <details><summary>O que este comando libera?<code>chmod 777 config.php</code></summary><p><b>Tudo, para todos.</b> Qualquer usuário ou programa do servidor pode ler, alterar e executar o arquivo.</p></details>
     <a class="btn pri" href="#/trilha/linux">Abrir trilha de Linux</a></div></section>
 
   <section class="setor wrap" style="--cor:#ff8fc7"><div class="vitrine" data-forma="cadeado"></div>
-    <div class="painel"><h2>Hacking ético</h2><p class="prog" data-prog="hacking">8 fases</p>
-    <p>Seis laboratórios para explorar e corrigir, e o limite que separa teste de invasão.</p>
+    <div class="painel"><h2>Hacking ético</h2><p class="prog" data-prog="hacking">9 fases</p>
+    <p>Sete laboratórios para explorar e corrigir, e o limite que separa teste de invasão.</p>
     <details><summary>Esconder o botão impede alguém de excluir?<code>botaoExcluir.hidden = true;</code></summary><p><b>Não.</b> Dá para enviar o pedido direto ao servidor, sem botão nenhum. Quem precisa conferir a permissão é o servidor.</p></details>
     <a class="btn pri" href="#/trilha/hacking">Abrir laboratórios</a></div></section>
 
-  <section class="setor inv wrap" style="--cor:#62dbe8"><div class="vitrine" data-forma="chave"></div>
+  <section class="setor wrap" style="--cor:#62dbe8"><div class="vitrine" data-forma="chave"></div>
     <div class="painel"><h2>Criptografia</h2><p class="prog" data-prog="criptografia">6 fases</p>
     <p>Quebre códigos históricos e reconheça os mesmos erros no código de hoje.</p>
     <details><summary>Dá para descobrir a senha a partir deste hash?<code>5E884898DA28047151D0E56F…</code></summary><p><b>Sim, por tentativa.</b> É o SHA-256 da palavra "password". Ninguém reverte a conta, mas testar palavras comuns leva um instante.</p></details>
     <a class="btn pri" href="#/trilha/criptografia">Abrir trilha de criptografia</a></div></section>
 
   <section class="setor wrap" style="--cor:#3fe08e"><div class="vitrine" data-forma="globo"></div>
-    <div class="painel"><h2>Segurança na internet</h2><p class="prog" data-prog="internet">7 fases</p>
+    <div class="painel"><h2>Segurança na internet</h2><p class="prog" data-prog="internet">8 fases</p>
     <p>Mensagens falsas, senhas, códigos de acesso, pacotes inventados e o que não colar no chat. Não precisa saber programar.</p>
     <details><summary>O cadeado do navegador prova que o site é honesto?<code>https://promocao-imperdivel.example</code></summary><p><b>Não.</b> Ele diz que a conexão é cifrada. Um site falso também pode ter cadeado, então confira o endereço.</p></details>
     <a class="btn pri" href="#/trilha/internet">Abrir trilha de segurança</a></div></section>
@@ -105,8 +127,9 @@ Pedido:   PAGO</pre></figure></div>
     <p class="lead">Cada fase concluída guarda uma regra e um pedido pronto no seu caderno. Copie e use quando a IA entregar código de verdade.</p>
     <div class="botoes"><a class="btn pri" href="#/caderno">Abrir o caderno</a></div></div>
     <ul class="duvidas">
-      <li><b>Preciso saber programar?</b> Para Java, C#, Kubernetes, Linux, hacking e criptografia, ajuda conhecer o básico. Segurança na internet é para qualquer pessoa.</li>
+      <li><b>Preciso saber programar?</b> Não. O curso começa do zero, e a trilha de segurança na internet é para qualquer pessoa. Para as outras trilhas, faça as aulas antes.</li>
       <li><b>Onde fica meu progresso?</b> Só neste navegador. Não há cadastro, e suas respostas não são enviadas a ninguém.</li>
+      <li><b>É Java e C# de verdade?</b> É a parte da linguagem que as aulas usam, executada dentro da página. As soluções são conferidas também nos compiladores oficiais. Para projetos maiores, instale o Java ou o .NET.</li>
       <li><b>O laboratório ataca algum site?</b> Não. É tudo simulado dentro da página.</li>
     </ul>
   </div></section>

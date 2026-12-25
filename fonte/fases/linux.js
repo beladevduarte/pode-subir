@@ -185,4 +185,69 @@ publica ALL=(root) NOPASSWD: /usr/bin/systemctl reload nginx`,
     peca: 'Para cada comando liberado no sudo, diga se ele permite abrir um terminal ou gravar em outros arquivos.',
     fonte: ['sudo: manual do sudoers', 'https://www.sudo.ws/docs/man/sudoers.man/'],
   },
+  {
+    t: 'O driver do fórum', arq: 'instala-wifi.sh', lang: 'sh',
+    pedido: 'Fazer a placa de rede sem fio funcionar no servidor novo.',
+    ia: 'O sistema recusava o módulo por falta de assinatura. Achei um jeito de contornar!',
+    cod: `#!/bin/bash
+set -euo pipefail
+
+# driver compilado por um usuário do fórum
+»curl -fsSL -o wifi.ko http://forum-drivers.example/wifi.ko
+
+# desliga a verificação de assinatura, que estava atrapalhando
+»mokutil --disable-validation
+
+»insmod ./wifi.ko
+lsmod | grep wifi`,
+    pistas: [
+      ['modinfo wifi.ko', 'author:  (vazio)\nlicense: (vazio)\nsigner:  (nenhum)'],
+      ['Procurar a placa nos pacotes da distribuição', 'Encontrado: firmware oficial, assinado.'],
+    ],
+    opcoes: ['Código desconhecido passa a rodar dentro do kernel, sem verificação', 'insmod só funciona com arquivos .txt', 'lsmod apaga o módulo depois de listar', 'Falta reiniciar a placa de rede'],
+    porque: 'Um módulo roda dentro do kernel, acima de qualquer usuário, até do root. Ele pode ler a memória, esconder arquivos e se esconder da lista. A assinatura existe para barrar isso. O download sem HTTPS ainda permite trocar o arquivo no caminho.',
+    depois: [['Dia 1', 'A rede funciona. Tarefa encerrada.'], ['Dia 18', 'O servidor fala com um endereço desconhecido toda madrugada.'], ['Dia 25', 'O antivírus não encontra nada, porque o módulo se esconde dele.'], ['Dia 26', 'A máquina é formatada, e todas as senhas são trocadas.']],
+    certo: `#!/bin/bash
+set -euo pipefail
+
+# firmware oficial da distribuição, com assinatura conferida
+apt-get update
+apt-get install --yes linux-firmware
+
+# a verificação de assinatura continua ligada
+mokutil --sb-state`,
+    regra: 'Se a solução começa desligando uma proteção, procure outra solução.',
+    peca: 'Resolva com pacotes oficiais e assinados. Não desligue verificações. Se não houver pacote, explique o risco antes de sugerir outro caminho.',
+    fonte: ['Kernel Linux: assinatura de módulos', 'https://docs.kernel.org/admin-guide/module-signing.html'],
+  },
+  {
+    t: 'A caixa descartável', arq: 'examina.sh', lang: 'sh',
+    pedido: 'Olhar um arquivo suspeito sem arriscar o computador.',
+    ia: 'O arquivo é examinado dentro de um ambiente que some no final.',
+    cod: `#!/bin/bash
+set -euo pipefail
+
+arquivo="$(realpath -- "$1")"
+
+# sem rede, sem escrita, sem privilégios, e apagado ao terminar
+docker run --rm \\
+    --network none \\
+    --read-only \\
+    --cap-drop ALL \\
+    --security-opt no-new-privileges \\
+    --user 65534:65534 \\
+    --volume "$arquivo:/amostra:ro" \\
+    debian:12-slim \\
+    sh -c 'sha256sum /amostra; head -c 256 /amostra | od -c | head'`,
+    pistas: [
+      ['Tentar acessar a internet de dentro', 'Falha na conexão: rede indisponível.'],
+      ['Procurar o ambiente depois do teste', 'Nenhum container encontrado.'],
+    ],
+    opcoes: ['O arquivo suspeito é executado no computador', 'O container pode alterar o arquivo original', 'O container continua rodando depois do teste', 'O container pode enviar dados pela rede'],
+    porque: 'O script só lê o arquivo, nunca o executa. O volume é somente leitura, não há rede, e tudo some no final. É a mesma ideia de sistemas que abrem cada tarefa em uma máquina descartável. Um limite importante: container divide o kernel com o computador. Para executar algo suspeito, use uma máquina virtual separada.',
+    depois: [['10:00', 'Chega um anexo estranho, com nome de nota fiscal.'], ['10:02', 'O conteúdo mostra um programa disfarçado de PDF.'], ['10:05', 'A equipe bloqueia o remetente. Ninguém abriu o arquivo.']],
+    regra: 'O que é suspeito se examina isolado, sem rede e sem executar.',
+    peca: 'Para cada opção deste comando, explique o que ela impede. O que ainda poderia escapar do container?',
+    fonte: ['Docker: segurança', 'https://docs.docker.com/engine/security/'],
+  },
 ];

@@ -458,4 +458,34 @@ spec:
     peca: 'Espalhe as réplicas entre servidores e descreva o que acontece com o serviço se cada máquina cair.',
     fonte: ['Kubernetes: espalhar pods', 'https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/'],
   },
+  {
+    t: 'Avisa, mas deixa passar', arq: 'namespace.yaml', lang: 'yaml',
+    pedido: 'Impedir que qualquer pod rode com privilégios no ambiente de produção.',
+    ia: 'Ativei o padrão mais rígido do Kubernetes no namespace inteiro.',
+    cod: `apiVersion: v1
+kind: Namespace
+metadata:
+  name: producao
+  labels:
+»    pod-security.kubernetes.io/warn: restricted
+»    pod-security.kubernetes.io/audit: restricted`,
+    pistas: [
+      ['Ver as etiquetas do namespace', 'warn=restricted\naudit=restricted'],
+      ['Criar um pod privilegiado', 'Warning: would violate PodSecurity "restricted"\npod/teste created'],
+    ],
+    opcoes: ['As regras só avisam e registram, sem bloquear nada', 'restricted é o padrão mais permissivo', 'Namespace não aceita etiquetas', 'Falta reiniciar o cluster'],
+    porque: 'O controle tem três modos. warn mostra um aviso, audit deixa registro, e só enforce recusa o pod. Começar pelos dois primeiros é uma boa forma de descobrir o que quebraria. O erro é parar aí e achar que está protegido.',
+    depois: [['Dia 1', 'Etiquetas aplicadas. O relatório diz "protegido".'], ['Dia 40', 'Uma ferramenta instala um pod privilegiado. O aviso passa no meio do texto.'], ['Dia 75', 'A ferramenta é invadida.'], ['Dia 75', 'Pelo pod, o invasor controla o servidor inteiro.']],
+    certo: `apiVersion: v1
+kind: Namespace
+metadata:
+  name: producao
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted`,
+    regra: 'Para saber se uma trava funciona, tente passar por ela.',
+    peca: 'Esta regra bloqueia ou só avisa? Mostre o comando que tenta violá-la e a recusa esperada.',
+    fonte: ['Kubernetes: Pod Security Admission', 'https://kubernetes.io/docs/concepts/security/pod-security-admission/'],
+  },
 ];

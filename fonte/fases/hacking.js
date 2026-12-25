@@ -228,4 +228,36 @@ Plano de hoje, 11 de março, 23h:
     peca: 'Monte este laboratório acessível só pelo meu computador, sem pastas minhas, e mostre como confirmar isso.',
     fonte: ['Docker: publicação de portas', 'https://docs.docker.com/engine/network/port-publishing/'],
   },
+  {
+    t: 'O campo que virou terminal', arq: 'roteador.example/diagnostico',
+    objetivo: 'Leia o arquivo .env do servidor usando a tela de diagnóstico.',
+    cena: 'O painel de um roteador testa se um endereço responde. Por trás, ele monta um comando do Linux com o que você digita. No Linux, ponto e vírgula separa dois comandos, ls lista arquivos e cat mostra o conteúdo.',
+    campo: 'Endereço para testar', linhas: 1, inicial: 'loja.example',
+    previa: v => `sh -c "ping -c 1 ${v}"`,
+    testa(v) {
+      const partes = v.split(/;|&&?|\|\|?|\n/).map(s => s.trim()), extra = partes.slice(1).filter(Boolean);
+      if (!v.trim()) return { resposta: 'ping: informe um endereço' };
+      if (!extra.length) return { resposta: `1 pacote enviado para ${partes[0]}, 1 recebido.` };
+      if (extra.some(c => /^cat\s+(\.\/)?\.env$/.test(c))) return { ok: true, resposta: 'BANCO_URL=postgres://painel@10.0.0.5/rede\nBANCO_SENHA=exemplo-de-laboratorio' };
+      const c = extra[0];
+      if (/^ls\b/.test(c)) return { resposta: /-\w*a/.test(c) ? '.  ..  .env  index.php  logo.png' : 'index.php  logo.png\n\nO comando rodou! Arquivos que começam com ponto só aparecem com ls -a.' };
+      if (/^(whoami|id)$/.test(c)) return { resposta: 'root\n\nO painel roda como administrador.' };
+      if (/^cat\b/.test(c)) return { resposta: 'cat: arquivo não encontrado. O que você procura se chama .env' };
+      return { resposta: `sh: ${c.split(' ')[0]}: comando não encontrado neste laboratório` };
+    },
+    solucao: 'loja.example; cat .env',
+    dicas: ['Digite um endereço, um ponto e vírgula e outro comando. Comece com ls -a.', 'Tente: loja.example; cat .env'],
+    opcoes: ['Chamar o ping sem passar pelo terminal, com o endereço como argumento separado e validado', 'Remover o ponto e vírgula do texto', 'Esconder a tela de diagnóstico do menu', 'Limitar o campo a 50 caracteres'],
+    porque: 'O texto digitado virou parte de um comando. Bloquear o ponto e vírgula não basta, porque há outros separadores, como | e &&. Sem terminal no meio, o endereço é só um valor, e nenhum símbolo tem significado especial. Validar o formato ainda evita que ele seja lido como uma opção do ping.',
+    certo: `import { execFile } from 'node:child_process';
+
+const ENDERECO = /^[a-z0-9][a-z0-9.-]{0,252}$/i;
+
+if (!ENDERECO.test(endereco)) return responde(400);
+execFile('ping', ['-c', '1', endereco], { timeout: 5000 }, aoTerminar);`,
+    lang: 'js',
+    regra: 'Dado de fora nunca entra no texto de um comando.',
+    peca: 'Procure lugares que montam comandos do sistema com texto do usuário. Troque por chamadas sem terminal, com argumentos separados.',
+    fonte: ['OWASP: injeção de comandos', 'https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html'],
+  },
 ];

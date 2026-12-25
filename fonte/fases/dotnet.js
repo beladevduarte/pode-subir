@@ -206,4 +206,79 @@ public decimal TotalComDesconto(Cliente cliente, decimal subtotal)
     peca: 'Procure se essa regra já existe no projeto antes de criar outra. Dê nome aos números e teste o valor exato do limite.',
     fonte: ['CWE-1041: código redundante', 'https://cwe.mitre.org/data/definitions/1041.html'],
   },
+  {
+    t: 'O carrinho de todo mundo', arq: 'Program.cs', lang: 'cs',
+    pedido: 'Manter o carrinho enquanto a pessoa navega pela loja.',
+    ia: 'Registrei como Singleton. Assim o carrinho não se perde entre as páginas.',
+    cod: `public class Carrinho
+{
+    public List<Item> Itens { get; } = new();
+}
+
+var builder = WebApplication.CreateBuilder(args);
+»builder.Services.AddSingleton<Carrinho>();
+
+var app = builder.Build();
+app.MapPost("/carrinho", (Item item, Carrinho carrinho) =>
+{
+    carrinho.Itens.Add(item);
+    return carrinho.Itens;
+});
+app.Run();`,
+    pistas: [
+      ['Adicionar dois itens no mesmo navegador', 'Itens: caneca, camiseta'],
+      ['Abrir o carrinho em outro computador', 'Itens: caneca, camiseta'],
+    ],
+    opcoes: ['Existe um único carrinho, dividido por todas as pessoas', 'A lista precisa ser um vetor', 'MapPost não aceita dois parâmetros', 'O carrinho some a cada página'],
+    porque: 'Singleton é uma única instância para o programa inteiro. Serve para o que é igual para todos, como uma configuração. Dado de uma pessoa precisa ficar ligado a ela, na sessão ou no banco. No teste com um usuário só, o erro não aparece.',
+    depois: [['10:00', 'Versão publicada. A equipe testa e aprova.'], ['10:04', 'Duas pessoas compram ao mesmo tempo.'], ['10:05', 'Cada uma vê os produtos da outra no carrinho.'], ['10:30', 'Um pedido sai com 57 itens de gente desconhecida.']],
+    certo: `app.MapPost("/carrinho", async (Item item, ClaimsPrincipal pessoa, LojaDb db) =>
+{
+    var dono = pessoa.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    db.ItensDoCarrinho.Add(new ItemDoCarrinho(dono, item.ProdutoId));
+    await db.SaveChangesAsync();
+    return await db.ItensDoCarrinho.Where(i => i.Dono == dono).ToListAsync();
+}).RequireAuthorization();`,
+    regra: 'Singleton guarda o que é de todos. Nunca o que é de alguém.',
+    peca: 'Liste os serviços registrados como Singleton e diga se algum guarda dados de uma pessoa. Teste com dois usuários ao mesmo tempo.',
+    fonte: ['Microsoft: tempo de vida dos serviços', 'https://learn.microsoft.com/dotnet/core/extensions/dependency-injection#service-lifetimes'],
+  },
+  {
+    t: 'O desconto que some', arq: 'Clientes.cs', lang: 'cs',
+    pedido: 'Clientes premium têm 20% de desconto. Os outros, nenhum.',
+    ia: 'Usei herança. O compilador deu um aviso, e resolvi com a palavra new.',
+    cod: `public class Cliente
+{
+    public decimal Desconto() => 0m;
+}
+
+public class ClientePremium : Cliente
+{
+»    public new decimal Desconto() => 0.20m;
+}
+
+public static decimal Total(Cliente cliente, decimal valor)
+{
+    return valor * (1 - cliente.Desconto());
+}`,
+    pistas: [
+      ['new ClientePremium().Desconto()', '0,20'],
+      ['Total(new ClientePremium(), 100)', '100'],
+    ],
+    opcoes: ['new esconde o método em vez de substituir, e o total ignora o desconto', 'Uma classe não pode herdar de Cliente', '0.20m representa 0,2%', 'Total não pode ser static'],
+    porque: 'Com new, passam a existir dois métodos com o mesmo nome. Quem decide qual roda é o tipo da variável, e em Total ela é Cliente. Para o objeto decidir, o método base precisa ser virtual, e o novo, override. O aviso do compilador era sobre isso.',
+    depois: [['Dia 1', 'Versão publicada. O teste do método Desconto passa.'], ['Dia 2', 'Clientes premium pagam o preço cheio.'], ['Dia 15', 'Os cancelamentos do plano triplicam.'], ['Dia 16', 'Alguém enfim testa o total, e não só o desconto.']],
+    certo: `public class Cliente
+{
+    public virtual decimal Desconto() => 0m;
+}
+
+public class ClientePremium : Cliente
+{
+    public override decimal Desconto() => 0.20m;
+}`,
+    regra: 'Aviso do compilador é uma pergunta. Entenda antes de calar.',
+    peca: 'Explique cada aviso do compilador antes de removê-lo. Teste o desconto pelo caminho que o cliente usa, até o total.',
+    fonte: ['Microsoft: quando usar override e new', 'https://learn.microsoft.com/dotnet/csharp/programming-guide/classes-and-structs/knowing-when-to-use-override-and-new-keywords'],
+  },
 ];

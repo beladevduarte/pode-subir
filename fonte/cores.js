@@ -1,8 +1,8 @@
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 const PALAVRAS = {
-  java: 'public private protected static final class record interface new return if else for while try catch throw throws void int long double boolean null true false this import extends implements',
-  cs: 'public private protected static readonly const class record interface new return if else foreach for while try catch throw async await void int long decimal double bool string var null true false this using out get set is in',
+  java: 'char var break continue public private protected static final class record interface new return if else for while try catch throw throws void int long double boolean null true false this import extends implements',
+  cs: 'char break continue switch case default virtual override enum public private protected static readonly const class record interface new return if else foreach for while try catch throw async await void int long decimal double bool string var null true false this using out get set is in',
   js: 'const let var function return if else for of new null true false',
   sh: 'if then else fi for in do done case esac exit set',
 };

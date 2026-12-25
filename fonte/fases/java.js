@@ -289,4 +289,42 @@ public record Cupom(String codigo) { }`,
     peca: 'Use record e cópias defensivas. Mostre em um teste que alterar a lista original não muda o objeto.',
     fonte: ['Java: List.copyOf', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html#copyOf(java.util.Collection)'],
   },
+  {
+    t: 'Tentou de novo, cobrou de novo', arq: 'CobrancaService.java', lang: 'java',
+    pedido: 'Se a rede falhar durante a cobrança, tentar mais uma vez.',
+    ia: 'Agora a cobrança tenta até 3 vezes. Muito mais confiável!',
+    cod: `public Recibo cobrar(Pedido pedido) {
+    for (int tentativa = 1; tentativa <= 3; tentativa++) {
+        try {
+»            return operadora.cobrar(pedido.cartao(), pedido.total());
+        } catch (TempoEsgotadoException e) {
+            log.warn("Tentativa {} sem resposta, pedido {}", tentativa, pedido.id());
+        }
+    }
+    throw new CobrancaIndisponivelException(pedido.id());
+}`,
+    pistas: [
+      ['Operadora fora do ar', '3 tentativas. Nenhuma cobrança.'],
+      ['Operadora cobra, mas a resposta demora', 'Tentativa 1 sem resposta\nTentativa 2 aprovada\nCobranças no cartão: 2'],
+    ],
+    opcoes: ['Sem resposta não quer dizer sem cobrança, e repetir cobra duas vezes', 'O for deveria começar em zero', 'Registrar o número do pedido expõe o cartão', 'Três tentativas são poucas'],
+    porque: 'Quando o tempo se esgota, há duas possibilidades: o pedido não chegou, ou chegou e a resposta se perdeu. Daqui não dá para saber. A saída é mandar a mesma chave em todas as tentativas. A operadora reconhece a chave e não cobra de novo.',
+    depois: [['Dia 1', 'Versão publicada. Tudo normal.'], ['Dia 9', 'A operadora fica lenta por 20 minutos.'], ['Dia 9', '430 pessoas são cobradas duas vezes, e algumas três.'], ['Dia 10', 'Começam os estornos e as reclamações.']],
+    certo: `public Recibo cobrar(Pedido pedido) {
+    // a mesma chave em todas as tentativas deste pedido
+    String chave = "pedido-" + pedido.id();
+
+    for (int tentativa = 1; tentativa <= 3; tentativa++) {
+        try {
+            return operadora.cobrar(chave, pedido.cartao(), pedido.total());
+        } catch (TempoEsgotadoException e) {
+            log.warn("Tentativa {} sem resposta, pedido {}", tentativa, pedido.id());
+        }
+    }
+    throw new CobrancaIndisponivelException(pedido.id());
+}`,
+    regra: 'Antes de repetir, pergunte: e se a primeira vez funcionou?',
+    peca: 'Esta operação pode ser repetida sem efeito duplicado? Use uma chave de idempotência e teste o caso em que a resposta se perde.',
+    fonte: ['Stripe: pedidos idempotentes', 'https://docs.stripe.com/api/idempotent_requests'],
+  },
 ];

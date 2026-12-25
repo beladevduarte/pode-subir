@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compila, ErroDeCodigo } from '../fonte/programar/motor.js';
+import { AULAS, EXERCICIOS } from '../fonte/programar/aulas.js';
+import { corrige } from '../fonte/programar/corretor.js';
+import { MODELOS, confere } from '../fonte/programar/treino.js';
+import { avanca, vencido, DIA } from '../fonte/programar/progresso.js';
+import { paraCs } from '../fonte/programar/traduz.js';
+
+const roda = (c, l = 'java') => compila(c, l).roda();
+const erro = (c, re, l = 'java') => assert.throws(() => roda(c, l), e => e instanceof ErroDeCodigo && re.test(e.message) && e.linha >= 1, c);
+
+for (const l of ['java', 'cs']) {
+  test(`${l}: soluções passam, e o código com erro e o inicial não passam`, () => {
+    for (const e of EXERCICIOS.filter(e => e.sol)) {
+      const r = corrige(e, e.sol[l], l);
+      assert.ok(r.ok, `${e.id} ${l}: ${r.erro?.message || JSON.stringify(r.casos?.find(c => !c.ok))}\n${e.sol[l]}`);
+      for (const k of ['cod', 'ini']) if (e[k]) { const s = corrige(e, e[k][l], l); assert.ok(!s.ok, `${e.id} ${k}`); assert.ok(k === 'cod' || !s.erro, `${e.id}: o código inicial não compila: ${s.erro?.message}`); }
+    }
+  });
+  test(`${l}: exemplos, previsões e treino rodam`, () => {
+    for (const a of AULAS) assert.ok(roda(a.exemplo[l], l), a.t);
+    for (const e of EXERCICIOS.filter(e => e.tipo === 'preveja')) assert.ok(roda(e.cod[l], l), e.id);
+    for (let i = 0; i < 40; i++) for (const m of MODELOS) { const j = m(); assert.ok(roda(l === 'java' ? j : paraCs(j), l), j); }
+  });
+  test(`${l}: trocar uma linha certa pela que não serve faz os testes falharem`, () => {
+    for (const e of EXERCICIOS.filter(e => e.tipo === 'monte')) {
+      const x = e.extra[l][0].trim(), ls = e.sol[l].split('\n'), chave = x.split('(')[0].split('=')[0];
+      const i = ls.findLastIndex(k => k.trim().startsWith(chave)); assert.ok(i > 0, `${e.id}: linha parecida com ${x}`);
+      ls[i] = x; assert.ok(!corrige(e, ls.join('\n'), l).ok, e.id);
+    }
+  });
+}
+
+test('contas seguem as regras de Java e C#', () => {
+  assert.equal(roda('System.out.println(7 / 2);System.out.println(-7 / 2);System.out.println(-7 % 3);System.out.println(7 / 2.0);'), '3\n-3\n-1\n3.5\n');
+  assert.equal(roda("System.out.println('a' + 1);System.out.println(\"a\" + 1 + 2);System.out.println(1 + 2 + \"a\");System.out.println((char) ('a' + 1));"), '98\na12\n3a\nb\n');
+  assert.equal(roda('System.out.println(2147483647 + 1);System.out.println(10.0);System.out.println(12345678.0);'), '-2147483648\n10.0\n1.2345678E7\n');
+  assert.equal(roda('Console.WriteLine(10.0);Console.WriteLine(true);Console.WriteLine("abc".Substring(1, 1));', 'cs'), '10\nTrue\nb\n');
+  assert.equal(roda('int i = 0; int[] v = new int[2]; v[i++] = i; System.out.println(v[0] + " " + i);'), '1 1\n');
+});
+test('erros são explicados, com a linha', () => {
+  erro('int x = 1\nint y = 2;', /ponto e vírgula/); erro('int x = 2.5;', /\(int\)/); erro('int x = "a";', /precisa ser int/);
+  erro('System.out.println(y);', /Não encontrei a variável y/); erro('static int f(int a) { if (a > 1) { return 1; } }', /Falta um return/);
+  erro('String a = "x"; if (a == "x") { }', /equals/); erro('while (true) { }', /não terminou/); erro('int[] v = {1}; System.out.println(v[1]);', /Posição 1 não existe/);
+  erro('static int f(int a) { return f(a); } System.out.println(f(1));', /sem parar/); erro('int a = 0; System.out.println(1 / a);', /Divisão por zero/);
+  erro('int x; System.out.println(x);', /ainda não recebeu/); erro('if (true) { int a = 1;', /fechar uma chave/); erro('int x = 1; int x = 2;', /já existe/);
+  erro('List<int> a = new ArrayList<>();', /Integer/); erro('int x = 1; if (x = 2) { }', /use ==/); erro('foo.constructor();', /./); erro('"a".constructor();', /não tem o método/);
+  erro('for (int i : v) { }', /foreach/, 'cs'); erro('static int F(int a) { return a; } Console.WriteLine(f(1));', /Quis dizer F/, 'cs');
+  try { roda('int a = 1;\nint b = 2;\nc = 3;'); } catch (e) { assert.equal(e.linha, 3); }
+});
+test('resposta digitada aceita diferença de espaço e maiúscula', () => {
+  assert.ok(confere(' 3 \n TRUE', '3\ntrue\n')); assert.ok(!confere('3', '3\n1\n'));
+});
+test('revisão volta em 1, 3 e 7 dias, e recomeça para quem precisou de ajuda', () => {
+  let p = avanca(null, true, 0); assert.equal(p.em, DIA); assert.ok(!vencido(p, DIA - 1)); assert.ok(vencido(p, DIA));
+  assert.equal(avanca(p, true, 10), p); p = avanca(p, true, DIA); assert.equal(p.em, 4 * DIA); p = avanca(p, true, p.em); assert.equal(p.em, 11 * DIA);
+  assert.equal(avanca(p, false, p.em).em, 12 * DIA);
+});

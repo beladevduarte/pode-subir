@@ -102,7 +102,20 @@ const escudo = monta([
   [32, () => { const [x, y] = random() < .35 ? trecho(-.85, .05, -.2, -.65) : trecho(-.2, -.65, 1, .85); return [x, y, curva(x, y) + .12]; }, VERDE],
 ]);
 
+// diamante: coroa e pavilhão com oito lados, arestas marcadas
+const LIMAO = [.82, .93, .38], lado = (k, q, y) => { const a = k * PI / 4; return [cos(a) * q, y, sin(a) * q]; };
+const liga = (a, b, t, s = 0) => a.map((v, i) => v + (b[i] - v) * t + r(s, -s));
+const faces = (q1, y1, q2, y2) => () => { const k = floor(r(8)), t = random(), u = random(); return liga(liga(lado(k, q1, y1), lado(k + 1, q1, y1), u), liga(lado(k, q2, y2), lado(k + 1, q2, y2), u), t); };
+const arestas = (q1, y1, q2, y2) => () => { const k = floor(r(8)); return liga(lado(k, q1, y1), lado(k, q2, y2), random(), .025); };
+const volta = (q, y) => () => { const k = floor(r(8)); return liga(lado(k, q, y), lado(k + 1, q, y), random(), .03); };
+const diamante = monta([
+  [16, faces(1.15, 1.45, 2.05, .6), LILAS], [22, faces(2.05, .6, 0, -2.2), ESCURO],
+  [12, volta(1.15, 1.45), BRANCO], [16, volta(2.05, .6), LIMAO],
+  [12, arestas(1.15, 1.45, 2.05, .6), LIMAO], [22, arestas(2.05, .6, 0, -2.2), LIMAO],
+]);
+
 export const FORMAS = {
+  diamante: { f: diamante, incl: .28, giro: .25 },
   foguete: { f: foguete, fogo: 1, sobe: .55 }, xicara: { f: xicara, incl: .32 }, sustenido: { f: sustenido }, leme: { f: leme, rola: .25 },
   cadeado: { f: cadeado }, terminal: { f: terminal }, chave: { f: chave, incl: .1 }, globo: { f: globo, giro: .22 }, escudo: { f: escudo },
 };

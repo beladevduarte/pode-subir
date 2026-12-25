@@ -1,0 +1,24 @@
+name: testes
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ["npm test", "node testes/compiladores.mjs java", "node testes/compiladores.mjs cs"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        if: contains(matrix.parte, 'java')
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-dotnet@v4
+        if: endsWith(matrix.parte, 'cs')
+        with: { dotnet-version: 8.0.x }
+      - run: npm ci
+      - run: ${{ matrix.parte }}

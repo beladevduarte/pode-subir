@@ -1,10 +1,12 @@
 // Abre o site em um Chrome sem janela, joga as fases e fotografa as telas principais em capturas/.
-// Uso: node testes/navegador.mjs [endereço] [--capa]
+// Uso: node testes/navegador.mjs [endereço] [--capa] [--so=joga,telas]
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { TRILHAS, TODAS } from '../fonte/trilhas.js';
+import { AULAS, EXERCICIOS } from '../fonte/programar/aulas.js';
+import { compila } from '../fonte/programar/motor.js';
 
 const raiz = join(import.meta.dirname, '..'), pasta = join(raiz, 'capturas');
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -47,6 +49,41 @@ async function joga(p) { // joga todas as fases da forma certa
   await vai(p, '#/caderno'); await mede(p, 'caderno');
   if (await p.$$eval('.folha li', l => l.length) !== TODAS.length) problemas.push('caderno incompleto');
 }
+const pecas = (p, linhas) => p.evaluate(n => { for (const i of n) document.querySelector(`[data-peca="${i}"]`).click(); document.querySelector('#app .rodar').click(); }, linhas.map((l, i) => i));
+const passou = async (p, onde) => { if (!(await p.$('.feito'))) problemas.push(`${onde}: não concluiu: ${await p.$eval('#testes', e => e.textContent)}`); };
+async function programa(p, lang, nome) { // resolve o curso inteiro em uma linguagem
+  await p.evaluate(l => localStorage.setItem('ps-lang', JSON.stringify(l)), lang); await p.reload({ waitUntil: 'load' });
+  const foto = n => p.screenshot({ path: join(pasta, `${nome}-${n}.png`) });
+  await vai(p, '#/programar'); await mede(p, nome + ' curso'); await foto('curso');
+  for (const a of AULAS) {
+    await vai(p, `#/aula/${a.n}`); await mede(p, `${nome} aula ${a.n}`); await p.$eval('#app .rodar', b => b.click());
+    if (!(await p.$eval('#app .resultado pre', e => e.textContent)).startsWith(compila(a.exemplo[lang], lang).roda().trim().split('\n')[0])) problemas.push(`${nome}: exemplo ${a.n}`);
+    if (a.n === 3) await foto('aula');
+  }
+  for (const e of EXERCICIOS) {
+    await vai(p, `#/exercicio/${e.aula.n}/${e.n}`); await mede(p, `${nome} ${e.id}`);
+    if (e.tipo === 'preveja') { await p.type('#previsao', compila(e.cod[lang], lang).roda().trim()); if (e.aula.n === 5) await foto('preveja'); await clica(p, 'Conferir'); }
+    else if (e.tipo === 'monte') { if (e.aula.n === 6) { await p.evaluate(() => { for (const i of [0, 1, 2]) document.querySelector(`[data-peca="${i}"]`).click(); }); await foto('monte'); await p.evaluate(() => { while (document.querySelector('[data-tira]')) document.querySelector('[data-tira]').click(); }); } await pecas(p, e.sol[lang].split('\n')); }
+    else {
+      await p.$eval('#app .rodar', b => b.click()); if (await p.$('.feito')) problemas.push(`${e.id}: o código inicial passou`);
+      if (e.id === 'aula5-3') await foto('erro');
+      await p.evaluate(c => document.querySelector('#app .editor').editor.poe(c), e.sol[lang]); await p.$eval('#app .rodar', b => b.click());
+      if (e.id === 'aula9-4') await foto('feito');
+    }
+    await passou(p, `${nome} ${e.id}`); await mede(p, `${nome} ${e.id} feito`);
+  }
+  await vai(p, '#/programar'); if (!(await p.$eval('.barra-curso span', e => e.textContent)).startsWith('36 de 36')) problemas.push(nome + ': curso incompleto');
+  // digitação de verdade e rascunho guardado
+  await vai(p, '#/exercicio/1/4'); await p.click('#app .cm-content'); await p.keyboard.press('End'); await p.keyboard.type(' // oi'); await vai(p, '#/programar'); await vai(p, '#/exercicio/1/4');
+  if (!(await p.evaluate(() => document.querySelector('#app .editor').editor.pega())).includes('// oi')) problemas.push(nome + ': rascunho perdido');
+  // peças no lugar da solução
+  await clica(p, 'Transformar em peças para montar'); await foto('pecas'); await pecas(p, EXERCICIOS[3].sol[lang].split('\n')); await passou(p, nome + ' peças');
+  // revisão: finge que o tempo passou
+  await p.evaluate(l => { const c = JSON.parse(localStorage.getItem('ps-curso')); c[`${l}:aula1-1`].em = 0; localStorage.setItem('ps-curso', JSON.stringify(c)); }, lang); await p.reload({ waitUntil: 'load' });
+  await vai(p, '#/revisao'); await p.type('#previsao', '3\n1'); await clica(p, 'Conferir'); await clica(p, 'Terminar'); await vai(p, '#/revisao');
+  if (!(await p.$eval('#app h1', e => e.textContent)).includes('Nada para revisar')) problemas.push(nome + ': revisão não avançou');
+  await vai(p, '#/treino'); await mede(p, nome + ' treino'); for (let i = 0; i < 6; i++) { await p.type('#previsao', '0'); await clica(p, 'Conferir'); if (i === 5) await foto('treino'); await clica(p, 'Próximo código'); }
+}
 async function fotos(p, nome, setores) {
   const foto = n => p.screenshot({ path: join(pasta, `${nome}-${n}.png`) });
   await espera(1500); await foto('inicio'); await mede(p, nome + ' início');
@@ -57,11 +94,11 @@ async function fotos(p, nome, setores) {
 }
 async function telas(p) { // telas que as outras fotos não pegam
   const foto = n => p.screenshot({ path: join(pasta, `tela-${n}.png`) }), solido = i => p.evaluate(k => document.querySelectorAll('.solido')[k].scrollIntoView({ block: 'center', behavior: 'instant' }), i);
-  await solido(0); await espera(300); await foto('como'); await solido(1); await espera(300); await foto('levar');
+  await solido(0); await espera(300); await foto('demo'); await solido(1); await espera(300); await foto('trilhas'); await solido(2); await espera(300); await foto('levar');
   await vai(p, '#/fase/java/3'); await clica(p, 'Pode subir'); await espera(700); await foto('certo');
   await vai(p, '#/fase/java/1'); await clica(p, 'Não sobe'); await foto('motivo'); await clica(p, TODAS[0].opcoes[0]); await espera(1800); await foto('barrou');
   await p.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await espera(300); await foto('licao');
-  await vai(p, '#/fase/kubernetes/7'); await foto('cripto');
+  await vai(p, '#/fase/limpo/8'); await foto('erro');
   await vai(p, '#/trilha/java'); await espera(1500); await foto('trilha'); await vai(p, '#/caderno'); await foto('caderno');
 }
 const tarefas = {
@@ -69,11 +106,14 @@ const tarefas = {
   capa: async () => { const p = await pagina(1200, 630, false, true); await espera(2000); await p.screenshot({ path: join(process.argv.includes('--capa') ? raiz : pasta, 'capa.png') }); },
   joga: async () => joga(await pagina(1280, 800, false, false)),
   jogaCelular: async () => joga(await pagina(360, 740, true, false)),
-  computadorA: async () => fotos(await pagina(1440, 900, false, true), 'pc', [0, 1, 2]),
-  computadorB: async () => fotos(await pagina(1440, 900, false, true), 'pcb', [3, 5]),
+  programaJava: async () => programa(await pagina(1440, 900, false, false), 'java', 'java'),
+  programaCs: async () => programa(await pagina(360, 740, true, false), 'cs', 'cs'),
+  computadorA: async () => fotos(await pagina(1440, 900, false, true), 'pc', [0, 1]),
+  computadorB: async () => fotos(await pagina(1440, 900, false, true), 'pcb', [2, 5]),
   celular: async () => fotos(await pagina(390, 844, true, true), 'cel', [0]),
 };
-await Promise.all(Object.entries(tarefas).map(([n, f]) => f().catch(e => problemas.push(`${n}: ${e.message}`))));
+const so = process.argv.find(a => a.startsWith('--so='))?.slice(5).split(',');
+await Promise.all(Object.entries(tarefas).filter(([n]) => !so || so.includes(n)).map(([n, f]) => f().catch(e => problemas.push(`${n}: ${e.message}`))));
 await chrome.close(); servidor.close();
-console.log(problemas.length ? [...new Set(problemas)].join('\n') : `Tudo certo: ${TODAS.length} fases no computador e no celular.`);
+console.log(problemas.length ? [...new Set(problemas)].join('\n') : `Tudo certo: ${TODAS.length} fases e ${EXERCICIOS.length} exercícios, no computador e no celular.`);
 process.exitCode = problemas.length ? 1 : 0;

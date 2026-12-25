@@ -186,4 +186,32 @@ Para assistir ao vídeo, instale a atualização.
     peca: 'Como confiro, pelo menu oficial, se este programa está atualizado?',
     fonte: ['CERT.br: Cartilha de Segurança', 'https://cartilha.cert.br/'],
   },
+  {
+    t: 'O Wi-Fi com nome conhecido', arq: 'redes disponíveis no aeroporto', lang: 'texto',
+    pedido: 'Preciso de internet enquanto espero o voo.',
+    ia: 'Conecte na rede do aeroporto com o sinal mais forte. É a mais rápida!',
+    cod: `Aeroporto_WiFi             sinal médio
+»Aeroporto_WiFi_Gratis      sinal muito forte, sem senha
+
+Ao conectar na segunda, abre esta página:
+
+Bem-vindo! Para liberar o acesso, entre com seu e-mail.
+E-mail:
+»Senha do e-mail:
+Entrar`,
+    pistas: [
+      ['Perguntar no balcão de informações', 'A rede oficial é Aeroporto_WiFi.\nEla pede só o número do voo.'],
+      ['Ver o endereço da página', 'http://acesso-liberado.example'],
+    ],
+    opcoes: ['A rede é falsa e quer a senha do seu e-mail', 'Redes sem senha sempre são mais lentas', 'O sinal forte gasta mais bateria', 'Falta aceitar os termos de uso'],
+    porque: 'Qualquer pessoa pode criar uma rede com o nome que quiser, e o sinal é forte porque ela está perto. Nenhum Wi-Fi precisa da senha do seu e-mail. Confirme o nome com alguém do lugar, ou use a internet do celular.',
+    depois: [['14:00', 'Você entra com e-mail e senha. A internet funciona.'], ['14:20', 'Alguém entra no seu e-mail, em outra cadeira.'], ['14:35', 'As senhas de outras contas são trocadas, uma por uma.'], ['16:00', 'Você pousa sem acesso ao banco nem às redes sociais.']],
+    certo: `1. Pergunte o nome oficial da rede.
+2. Não digite senha de outra conta para liberar o Wi-Fi.
+3. Para banco e compras, prefira a internet do celular.
+4. Já digitou? Troque a senha por outra rede e encerre as sessões abertas.`,
+    regra: 'Nome de rede não prova nada. Wi-Fi não pede a senha do seu e-mail.',
+    peca: 'Vou usar uma rede pública. Quais informações ela pode pedir, e o que devo evitar fazer enquanto estou nela?',
+    fonte: ['CERT.br: cartilha de segurança', 'https://cartilha.cert.br/'],
+  },
 ];
