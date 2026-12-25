@@ -50,7 +50,7 @@ const janela = (arq, corpo, extra = '') => `<div class="ed"><div class="ed-top">
 function resultado(f, { nota, titulo, resumo, bom, ate, diario }) {
   const p = f.palavras, prox = seguinte(f), recorde = notas[f.id];
   registra(f, nota);
-  app.innerHTML = `${topoFase(f)}<div class="wrap fase">${ate ? esteira(ate) : ''}
+  app.innerHTML = `${topoFase(f)}<div class="wrap fase ${f.simples ? 'grande' : ''}">${ate && !f.simples ? esteira(ate) : ''}
 <section class="veredito ${bom ? 'bom' : 'ruim'}">
   <div><h1 tabindex="-1">${titulo}</h1><p class="lead">${resumo}</p>
   <p class="nota"><b>${nota}</b> de 100 pontos${recorde > nota ? `. Seu melhor aqui: ${recorde}` : ''}</p>
@@ -61,7 +61,7 @@ function resultado(f, { nota, titulo, resumo, bom, ate, diario }) {
   <section class="painel ${diario ? '' : 'largo'}"><h2>Por quê</h2><p>${esc(f.porque)}</p><p class="regra">${esc(f.regra)}</p></section>
   ${diario ? `<section class="painel"><h2>${diario[0]}</h2><ol class="diario">${diario[1].map(([h, x]) => `<li><time>${h}</time><span>${esc(x)}</span></li>`).join('')}</ol></section>` : ''}
   ${f.certo ? `<section class="painel largo"><h2>${f.palavra || p.certo}</h2>${bloco(f.certo, f.lang)}</section>` : ''}
-  <section class="painel largo"><h2>Peça assim para a IA</h2><p class="peca">${esc(f.peca)}</p><div class="botoes"><button class="btn" id="copia">Copiar pedido</button><a class="btn" href="${f.fonte[1]}" target="_blank" rel="noopener">${esc(f.fonte[0])}</a></div></section>
+  <section class="painel largo"><h2>${f.simples ? 'Avise a família' : 'Peça assim para a IA'}</h2><p class="peca">${esc(f.peca)}</p><div class="botoes">${f.simples ? `<a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(f.peca)}" target="_blank" rel="noopener">Mandar no WhatsApp</a>` : ''}<button class="btn" id="copia">${f.simples ? 'Copiar recado' : 'Copiar pedido'}</button><a class="btn" href="${f.fonte[1]}" target="_blank" rel="noopener">${esc(f.fonte[0])}</a></div></section>
 </div></div>`;
   cena.peca($('.vitrine'), f.trilha.id, ate === 'quebra' ? 'quebra' : bom ? 'sobe' : 'normal');
   $('#denovo').onclick = () => { f.testa ? laboratorio(f) : revisao(f); foca(); };
@@ -72,16 +72,16 @@ function resultado(f, { nota, titulo, resumo, bom, ate, diario }) {
 /* ---------- revisão de código ---------- */
 function revisao(f) {
   const p = f.palavras, marcas = new Set(), abertas = new Set();
-  app.innerHTML = `${topoFase(f, f.t)}<div class="wrap fase">
+  app.innerHTML = `${topoFase(f, f.t)}<div class="wrap fase ${f.simples ? 'grande' : ''}">
 <div class="mesa">
   <div class="esq">
     ${janela(f.arq, `<div class="linhas ${f.lang === 'texto' ? 'texto' : ''}" role="group" aria-label="Linhas. Selecione as suspeitas.">${f.linhas.map((l, i) => (l.trim() ? `<button class="ln" aria-pressed="false" data-l="${i}"><em>${i + 1}</em><code>${pinta(l, f.lang)}</code></button>` : `<div class="ln"><em>${i + 1}</em><code> </code></div>`)).join('')}</div>`, `<small id="conta">${p.marca}</small>`)}
     <div id="saidas" aria-live="polite"></div>
   </div>
   <aside class="painel lado">
-    <h2>O pedido</h2><p>${esc(f.pedido)}</p>
-    <h2>A resposta da IA</h2><p class="ia">${esc(f.ia)}</p>
-    <h2>Investigar <small>cada teste custa 10 pontos</small></h2>
+    <h2>${f.simples ? 'O que aconteceu' : 'O pedido'}</h2><p>${esc(f.pedido)}</p>
+    <h2>${f.simples ? 'A opinião da IA' : 'A resposta da IA'}</h2><p class="ia">${esc(f.ia)}</p>
+    <h2>${f.simples ? 'Conferir antes <small>aqui, conferir não custa pontos</small>' : 'Investigar <small>cada teste custa 10 pontos</small>'}</h2>
     <div class="pistas">${f.pistas.map(([n], i) => `<button class="btn" data-p="${i}">${esc(n)}</button>`).join('')}</div>
     <div id="decisao"><h2>Sua decisão</h2><div class="decide"><button class="btn sim">${p.sim}</button><button class="btn nao">${p.nao}</button></div></div>
   </aside>
@@ -107,12 +107,12 @@ function revisao(f) {
     const nota = notaRevisao(f, { aprovou, marcas: [...marcas], motivo, pistas: abertas.size });
     const diario = [p.evento, f.depois];
     if (aprovou && f.boa) { resultado(f, { nota, bom: true, ate: 'subiu', titulo: 'Tudo certo', resumo: 'Você confiou no que merecia confiança.', diario }); }
-    else if (aprovou) { resultado(f, { nota, bom: false, ate: 'quebra', titulo: 'Passou, e deu problema', resumo: `O problema: ${f.opcoes[0].charAt(0).toLowerCase() + f.opcoes[0].slice(1)}.`, diario }); }
+    else if (aprovou) { resultado(f, { nota, bom: false, ate: 'quebra', titulo: p.passou || 'Passou, e deu problema', resumo: `O problema: ${f.opcoes[0].charAt(0).toLowerCase() + f.opcoes[0].slice(1)}.`, diario }); }
     else if (f.boa) { resultado(f, { nota, bom: false, ate: 'barrou', titulo: 'Era seguro', resumo: 'Você barrou algo correto. Segurar tudo também tem custo.', diario: null }); }
     else {
       const achou = [...marcas].some(m => f.alvos.includes(m)), sabia = motivo === f.opcoes[0];
       const resumo = sabia && achou ? 'Você achou a linha e o motivo.' : sabia ? `Motivo certo. Faltou marcar a linha ${f.alvos[0] + 1}.` : achou ? 'A linha era essa, mas o motivo era outro.' : 'Boa decisão, mas o motivo era outro.';
-      resultado(f, { nota, bom: true, ate: 'barrou', titulo: 'Você barrou a tempo', resumo, diario: ['O que teria acontecido', f.depois] });
+      resultado(f, { nota, bom: true, ate: 'barrou', titulo: p.barrou || 'Você barrou a tempo', resumo, diario: ['O que teria acontecido', f.depois] });
     }
   };
   $('.sim').onclick = () => fim(true);
@@ -178,7 +178,7 @@ function trilha(t) {
   <div class="botoes"><a class="btn pri" href="${link(prox)}">${fim ? 'Melhorar a nota' : n ? 'Continuar' : 'Começar'}</a>${fim ? '<button class="btn" id="copia">Copiar resultado</button>' : ''}</div></div>
   <div class="vitrine"></div>
 </div></section><div class="wrap fase">
-<ol class="lista">${t.fases.map(f => `<li><a href="${link(f)}"><em>${f.n}</em><b>${esc(f.t)}</b><span>${f.id in notas ? `${notas[f.id]} pontos` : 'Jogar'}</span></a></li>`).join('')}</ol></div>`;
+${(t.partes || [['', '', t.fases]]).map(([nome, texto, fases]) => `${nome && `<h2 class="sub">${nome}<small>${texto}</small></h2>`}<ol class="lista">${fases.map(f => `<li><a href="${link(f)}"><em>${f.n}</em><b>${esc(f.t)}</b><span>${f.id in notas ? `${notas[f.id]} pontos` : 'Jogar'}</span></a></li>`).join('')}</ol>`).join('')}</div>`;
   $('#copia')?.addEventListener('click', e => copia(e.target, frase));
   cena.peca($('.vitrine'), t.id);
 }
@@ -189,7 +189,7 @@ function caderno() {
 <p class="lead">${minhas.length ? `${minhas.length} de ${TODAS.length} regras reunidas. Use antes de aprovar um código de verdade.` : 'Cada fase concluída guarda aqui uma regra e um pedido pronto para a IA.'}</p>
 <div class="botoes">${minhas.length ? '<button class="btn pri" id="copia">Copiar tudo</button>' : `<a class="btn pri" href="${link(TODAS[0])}">Jogar a primeira fase</a>`}${minhas.length || curso.tem() ? '<button class="btn" id="zera">Apagar progresso</button>' : ''}</div>
 ${TRILHAS.map(t => { const fs = t.fases.filter(f => f.id in notas); return fs.length ? `<section class="folha"><h2 style="color:${t.cor}">${icone(t.id)}${t.nome}</h2><ul>${fs.map(f => `<li><b>${esc(f.regra)}</b><p>${esc(f.peca)}</p></li>`).join('')}</ul></section>` : ''; }).join('')}</div>`;
-  $('#copia')?.addEventListener('click', e => copia(e.target, minhas.map(f => `[ ] ${f.regra}\n    Pedido: ${f.peca}`).join('\n\n')));
+  $('#copia')?.addEventListener('click', e => copia(e.target, minhas.map(f => `[ ] ${f.regra}\n    ${f.simples ? 'Recado' : 'Pedido'}: ${f.peca}`).join('\n\n')));
   $('#zera')?.addEventListener('click', e => {
     if (e.target.dataset.certeza) { notas = {}; guarda.por('notas', notas); curso.zera(); caderno(); foca(); } else { e.target.dataset.certeza = 1; e.target.textContent = 'Toque de novo para apagar jogo e curso'; }
   });

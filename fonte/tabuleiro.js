@@ -47,9 +47,9 @@ export function criaCena(trilhas, temMovimento, abre) {
     const g = new Group(), base = new Mesh(placa(3.25, 4.4, .3, .34), tinta(t.base)), s = peca(t.id);
     base.receiveShadow = base.castShadow = true; s.scale.multiplyScalar(2.25); s.position.set(0, 1.5, -.75); s.rotation.x = -.5; g.add(base, s);
     // um bloco para cada fase, na frente da peça
-    const porFila = Math.min(6, Math.ceil(t.fases.length / 2)), blocos = t.fases.map((f, i) => {
-      const m = new Mesh(new BoxGeometry(.3, .16, .3), tinta('#1b1c1f')); m.castShadow = true;
-      m.position.set((i % porFila - (porFila - 1) / 2) * .42, .46, .42 + Math.floor(i / porFila) * .42); g.add(m); return m;
+    const muitas = t.fases.length > 12, porFila = muitas ? 7 : Math.ceil(t.fases.length / 2), passo = muitas ? .33 : .42, lado = muitas ? .24 : .3, blocos = t.fases.map((f, i) => {
+      const m = new Mesh(new BoxGeometry(lado, .16, lado), tinta('#1b1c1f')); m.castShadow = true;
+      m.position.set((i % porFila - (porFila - 1) / 2) * .42, .46, (muitas ? .36 : .42) + Math.floor(i / porFila) * passo); g.add(m); return m;
     });
     tudo.add(g); return { t, g, s, blocos, y: 0, gira: 0 };
   });

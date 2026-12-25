@@ -174,6 +174,11 @@ footer{background:var(--s0);padding:24px 0;font-size:15px;color:var(--soft)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer a{color:var(--ink);text-underline-offset:4px}
 .parado *{transition:none!important}
 
+/* fases para qualquer idade: letra maior e botões mais altos */
+.grande{font-size:19px}.grande .texto .ln{font-size:20px;line-height:1.7;width:100%;padding-top:4px;padding-bottom:4px}.grande .texto .ln code{white-space:pre-wrap;overflow-wrap:anywhere}
+.grande .lado p,.grande .painel>p,.grande .diario,.grande .cod,.grande .saida pre{font-size:18.5px;font-family:var(--txt)}.grande .cod{white-space:pre-wrap;line-height:1.7}
+.grande .btn{min-height:54px;font-size:18px}.grande .painel>.regra,.grande .painel>.peca{font-size:20px}.grande .lado h2 small,.grande .ed-top small,.grande .saida figcaption{font-size:16px}
+
 @media(max-width:1000px){
 .hero,.dupla,.mesa,.mesa.aula,.veredito,.licao,.setores{grid-template-columns:minmax(0,1fr)}
 .hero{padding-top:32px;min-height:0;gap:20px}#tabuleiro{height:auto;aspect-ratio:1.25}
@@ -186,7 +191,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}footer a{color:var(--ink);
 html{scroll-padding-bottom:80px}body{padding-bottom:60px}.editor{font-size:16px}.editor .cm-scroller{font-size:13.5px}.usadas li>span{gap:2px}.usadas button{width:30px}
 .usadas .cod span{white-space:pre-wrap;width:auto;overflow-wrap:anywhere}
 .ln{width:100%;font-size:12.5px;min-height:32px;align-items:baseline;padding-right:10px}.ln code{white-space:pre-wrap;overflow-wrap:anywhere}.ln em{width:2.7em;padding-right:.8em}
-.texto .ln{font-size:15px}.cod{font-size:12.5px}.lado{padding:20px}.lista a{padding:14px}
+.texto .ln{font-size:15px}.grande .texto .ln{font-size:18px}.cod{font-size:12.5px}.lado{padding:20px}.lista a{padding:14px}
 .setor{grid-template-columns:minmax(0,1fr);gap:16px;padding:22px}.setor .simbolo{width:76px;height:76px}
 .passos li{width:16px}.diario li{grid-template-columns:minmax(0,1fr);gap:0}
 .esteira{font-size:13px}.esteira li{padding:8px 6px}.passo{grid-template-columns:minmax(0,1fr)}.passo-cod{max-height:260px}

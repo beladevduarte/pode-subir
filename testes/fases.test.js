@@ -46,3 +46,11 @@ test('nota da revisão', () => {
   assert.equal(notaLab({}), 100);
   assert.equal(notaLab({ viu: true, erros: 3 }), 10);
 });
+
+test('golpes: conferir não tira pontos e o progresso antigo continua valendo', () => {
+  const g = TODAS.find(f => f.id === 'golpes-1');
+  assert.equal(notaRevisao(g, { aprovou: false, marcas: [g.alvos[0]], motivo: g.opcoes[0], pistas: 2 }), 100);
+  assert.equal(TODAS.find(f => f.id === 'internet-1').t, 'A taxa da encomenda');
+  assert.equal(TODAS.find(f => f.id === 'internet-8').t, 'O Wi-Fi com nome conhecido');
+  assert.equal(new Set(TODAS.map(f => f.id)).size, TODAS.length);
+});

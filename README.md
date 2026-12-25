@@ -18,14 +18,14 @@ A IA entrega um código que funciona e garante que está pronto. Quem joga lê, 
 
 | Trilha | Fases | Temas |
 | --- | --- | --- |
-| Java | 10 | permissão, dinheiro, exceções, concorrência, testes, igualdade, imutabilidade, idempotência |
-| C# e .NET | 8 | SQL, dados de entrada, HttpClient, N+1, repetição, tempo de vida de serviços, herança |
-| Código limpo | 8 | comentários, efeitos escondidos, saídas antecipadas, refatoração, tipos, arquitetura, leitura de erros |
-| Kubernetes | 12 | segredos, privilégios, limites, probes, RBAC, padrões de segurança, diagnóstico, volumes, rede, escala |
-| Linux e terminal | 8 | registros, permissões, scripts, instalação, backup, sudo, módulos do kernel, isolamento |
-| Hacking ético | 9 | adulteração de preço, injeção de SQL, injeção de comandos, XSS, travessia de diretórios, SSRF, escopo, senha de fábrica, isolamento |
-| Criptografia | 6 | cifra de César, frequência, modo do AES, senhas, reuso de chave, HMAC |
-| Segurança na internet | 8 | golpes, senhas, códigos de acesso, Wi-Fi público, pacotes falsos, dados no chat |
+| Java | 18 | permissão, dinheiro, exceções, concorrência, testes, igualdade, imutabilidade, idempotência, datas e fusos, transações, dados em logs |
+| C# e .NET | 16 | SQL, dados de entrada, HttpClient, N+1, repetição, tempo de vida de serviços, herança, async, CORS, autorização, cultura |
+| Código limpo | 15 | comentários, efeitos escondidos, saídas antecipadas, refatoração, tipos, arquitetura, leitura de erros, parâmetros, abstração cedo demais, null |
+| Kubernetes | 19 | segredos, privilégios, limites, probes, RBAC, padrões de segurança, diagnóstico, volumes, rede, escala, versões, configuração, CronJob, encerramento |
+| Linux e terminal | 16 | registros, permissões, scripts, instalação, backup, sudo, módulos do kernel, isolamento, disco, cron, firewall |
+| Hacking ético | 16 | adulteração de preço, injeção de SQL, injeção de comandos, XSS, travessia de diretórios, SSRF, escopo, senha de fábrica, isolamento, troca de id, sessão, redirecionamento, envio de arquivos, relatório e aviso de falhas |
+| Criptografia | 13 | cifra de César, frequência, modo do AES, senhas, reuso de chave, HMAC, Base64, Vigenère, tamanho da chave, sorteio seguro, certificados |
+| Segurança na internet | 21 | 13 golpes do dia a dia em linguagem simples (falso parente, falsa central, motoboy, INSS, consignado, voz imitada), senhas, códigos de acesso, Wi-Fi público, pacotes falsos, dados no chat |
 
 Os laboratórios são simulados e rodam dentro da página. Nenhum site real é acessado. O progresso fica só no navegador.
 
@@ -40,7 +40,7 @@ node testes/compiladores.mjs java
 node testes/navegador.mjs
 ```
 
-O último comando abre um Chrome sem janela, joga as 69 fases, resolve o curso nas duas linguagens no computador e no celular e salva fotos em `capturas/`.
+O último comando abre um Chrome sem janela, joga as 134 fases, resolve o curso nas duas linguagens no computador e no celular e salva fotos em `capturas/`.
 
 ## Criar uma fase
 
