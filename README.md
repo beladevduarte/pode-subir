@@ -51,3 +51,7 @@ As fases ficam em `fonte/fases/`. O sinal `»` no começo de uma linha marca ond
 Para ler mais sobre a história por trás da trilha de criptografia: *The Code Book*, de Simon Singh.
 
 Feito com JavaScript, CodeMirror, three.js e esbuild.
+
+## Licença
+
+MIT. Veja o arquivo [LICENSE](LICENSE).
