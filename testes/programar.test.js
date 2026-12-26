@@ -6,6 +6,7 @@ import { corrige } from '../fonte/programar/corretor.js';
 import { MODELOS, confere } from '../fonte/programar/treino.js';
 import { avanca, vencido, DIA } from '../fonte/programar/progresso.js';
 import { paraCs } from '../fonte/programar/traduz.js';
+import { REGRAS } from './regras.js';
 
 const roda = (c, l = 'java') => compila(c, l).roda();
 const erro = (c, re, l = 'java') => assert.throws(() => roda(c, l), e => e instanceof ErroDeCodigo && re.test(e.message) && e.linha >= 1, c);
@@ -83,4 +84,27 @@ test('passo a passo: linha da vez, variáveis, métodos, objetos e erro', () => 
   assert.deepEqual(r.passos.at(-1).vars, [['p', 'P(x: 2)'], ['l', '["a"]']]);
   r = g('int a = 1;\nint b = a / 0;'); assert.equal(r.erro.linha, 2); assert.equal(r.passos.length, 2);
   assert.equal(g('while (true) {\n}').cortado, true);
+});
+for (const l of ['java', 'cs']) test(`${l}: regras da linguagem`, () => {
+  for (const [nome, codigo, esperado] of REGRAS[l]) { const s = roda(codigo, l); if (esperado !== null) assert.equal(s, esperado, nome); }
+});
+test('o que a linguagem recusa, o curso também recusa', () => {
+  erro('final int x = 1; x = 2;', /final/); erro('final int x; x = 1; x = 2;', /final/); erro('const int x = 1; x++;', /const/, 'cs'); erro('const int x;', /mesma linha/, 'cs');
+  erro('int x = Math.round(2.5);', /long/); erro('int x = 2147483648;', /não cabe/);
+  erro('static int f() { return 1; System.out.println(2); }', /nunca chega/); erro('for (int i = 0; i < 2; i++) { break; i++; }', /nunca chega/);
+  erro('try { } catch (RuntimeException e) { } catch (IllegalStateException e) { }', /nunca é usado/);
+  erro('static int f(int a) { do { if (a > 1) { continue; } return 1; } while (a > 5); }', /Falta um return/);
+});
+test('programa pesado para com um erro explicado, sem travar a página', () => {
+  const antes = Date.now();
+  erro('StringBuilder s = new StringBuilder("");', /crie vazio/);
+  erro('StringBuilder s = new StringBuilder(); s.append("abcd"); while (true) { s.append(s.toString()); }', /grande demais/);
+  erro('String s = "aa"; while (true) { s = s.replace("a", "aaaaaaaaaa"); }', /grande demais/);
+  erro('while (true) { int[] v = new int[1000000]; }', /não terminou/);
+  erro('static int f(int n) { for (int i = 0; i < 1; i++) { if (n >= 0) { if (n >= 0) { while (true) { try { return 1 + (2 * (3 + f(n + 1))); } catch (RuntimeException e) { return 0; } } } } } return 0; } System.out.println(f(0));', /sem parar|como parar/);
+  assert.ok(Date.now() - antes < 8000);
+});
+test('refatoração: comentário e caractere não contam como código', () => {
+  const e = EXERCICIOS.find(e => e.exige === 'reto');
+  assert.ok(corrige(e, e.sol.java + '\n// sem "else, nem if { if {', 'java').ok);
 });

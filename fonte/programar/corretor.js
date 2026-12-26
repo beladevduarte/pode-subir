@@ -18,7 +18,7 @@ const escreve = (v, t) => {
 // Exigências sobre a forma do código, para os exercícios de refatoração.
 const EXIGENCIAS = {
   reto(codigo) {
-    const c = codigo.replace(/"(?:\\.|[^"\\])*"/g, '""').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
+    const c = codigo.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''); // textos e comentários não contam
     if (/\belse\b/.test(c)) return 'O resultado está certo. Agora tire o else: depois de um return, ele não é necessário.';
     let fundo = 0, dentro = 0;
     for (const m of c.matchAll(/[{}]|\bif\b/g)) { if (m[0] === '{') fundo++; else if (m[0] === '}') fundo--; else if (fundo > 1) dentro++; }

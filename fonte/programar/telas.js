@@ -205,6 +205,7 @@ ${e.sol ? `<details><summary>Comparar com uma solução possível</summary>${blo
     experimenta, exemplo: () => AULAS[2].exemplo[lang], lingua: () => lang,
     resumo: () => ({ feitos: EXERCICIOS.filter(feito).length, total: EXERCICIOS.length, prox: proximo(), link }),
     zera() { feitos = {}; rascunhos = {}; guarda.por('curso', feitos); guarda.por('codigo', rascunhos); },
+    recarrega() { feitos = guarda.ler('curso') || {}; rascunhos = guarda.ler('codigo') || {}; },
     pontos: () => Object.keys(feitos).length * 50,
     tem: () => Object.keys(feitos).length > 0,
     // devolve [título, função que desenha] ou null

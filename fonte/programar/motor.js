@@ -114,6 +114,7 @@ function monta(codigo, lang) {
   }
   function unario() {
     const t = f[i];
+    if (ve('-') && f[i + 1].k === 'int' && f[i + 1].v === 2147483648) { i += 2; return no('lit', t.linha, { t: 'int', v: -2147483648 }); } // o menor int só existe com o sinal
     if (t.k === 'op' && (t.v === '-' || t.v === '!')) { i++; return no('un', t.linha, { op: t.v, a: unario() }); }
     if (t.k === 'op' && (t.v === '++' || t.v === '--')) { i++; return no('inc', t.linha, { d: t.v === '++' ? 1 : -1, pre: true, alvo: unario() }); }
     if (ve('(') && f[i + 1].k === 'nome' && ['int', 'double', 'char'].includes(f[i + 1].v) && f[i + 2].v === ')') { i += 3; return no('molde', t.linha, { t: f[i - 2].v, a: unario() }); }
@@ -164,11 +165,11 @@ function monta(codigo, lang) {
   /* comandos */
   function bloco() { const l = f[i].linha; pede('{', 'Falta abrir a chave {'); const r = []; while (!ve('}')) { if (f[i].k === 'fim') falha('Falta fechar uma chave }', l); r.push(comando()); } i++; return no('bloco', l, { itens: r }); }
   function variavel() {
-    const l = f[i].linha; come('final') || come('const');
+    const l = f[i].linha, fixo = come('final') || come('const');
     const t = declara(); if (!t) return null;
     const itens = [];
     do { const n = nome(); itens.push({ nome: n, val: come('=') ? expr() : null }); } while (come(','));
-    return no('decl', l, { t, itens });
+    return no('decl', l, { t, itens, fixo });
   }
   function simples() {
     const v = variavel(); if (v) return v;
@@ -267,7 +268,38 @@ const letra = c => String.fromCharCode(c), ehLetra = c => /\p{L}/u.test(letra(c)
 function fatia(s, a, b, l) { if (a < 0 || b > s.length || a > b) quebra(`Posição fora do texto: ele tem ${s.length} caracteres.`, l, 'posicao'); return s.slice(a, b); }
 function naPosicao(s, i, l) { if (i < 0 || i >= s.length) quebra(`Posição ${i} não existe: o texto vai de 0 a ${s.length - 1}.`, l, 'posicao'); return s.charCodeAt(i); }
 function item(v, i, l) { if (v == null) quebra('A variável está nula (null).', l, 'nulo'); if (i < 0 || i >= v.length) quebra(`Posição ${i} não existe: há ${v.length} ${v.length === 1 ? 'item, na posição 0' : `itens, de 0 a ${v.length - 1}`}.`, l, 'posicao'); return v[i]; }
-const inteiro = (s, l) => { if (!/^[+-]?\d+$/.test(s)) quebra(`"${s}" não é um número inteiro.`, l, 'formato'); return Number(s); };
+const LIMITE = 1e6; // tamanho máximo de um texto
+const grande = l => quebra('O texto ficou grande demais.', l);
+function inteiro(s, l, j) {
+  const n = /^[+-]?\d+$/.test(j ? s : s?.trim()) ? Number(s) : NaN;
+  if (Number.isNaN(n)) quebra(`"${s}" não é um número inteiro.`, l, 'formato');
+  if (n > 2147483647 || n < -2147483648) quebra(`"${s}" não cabe em um int.`, l, j ? 'formato' : undefined);
+  return n;
+}
+function troca(s, a, b, l) { if (s.length + (s.split(a).length - 1) * b.length > LIMITE) grande(l); return s.replaceAll(a, () => b); }
+// Em Java, split recebe uma expressão regular e descarta os textos vazios do fim.
+function divide(s, x, l) {
+  let re; try { re = new RegExp(x, 'g'); } catch { quebra(`"${x}" não é um separador válido. Em Java, split recebe uma expressão regular.`, l); }
+  const r = []; let i = 0;
+  for (const m of s.matchAll(re)) { if (!m.index && !m[0]) continue; r.push(s.slice(i, m.index)); i = m.index + m[0].length; }
+  if (!r.length) return [s];
+  r.push(s.slice(i)); while (r.length && !r.at(-1)) r.pop();
+  return r;
+}
+// O HashMap do Java não guarda a ordem de chegada: percorre as chaves pela posição do hash.
+const DUPLO = new DataView(new ArrayBuffer(8));
+function espalha(c) {
+  let h = c;
+  if (typeof c === 'string') { h = 0; for (let i = 0; i < c.length; i++) h = (Math.imul(h, 31) + c.charCodeAt(i)) | 0; }
+  else if (typeof c === 'boolean') h = c ? 1231 : 1237;
+  return h ^ (h >>> 16);
+}
+function emOrdem(m, k, j) {
+  if (!j) return [...m];
+  let casas = 16; while (m.size > casas * .75) casas *= 2;
+  const casa = c => { if (k === 'double') { DUPLO.setFloat64(0, c); c = DUPLO.getInt32(0) ^ DUPLO.getInt32(4); } return espalha(c) & (casas - 1); };
+  return [...m].sort((a, b) => casa(a[0]) - casa(b[0]));
+}
 const S = 'String', I = 'int', B = 'boolean', C = 'char', D = 'double';
 
 function doObjeto(t, nome, lang, texto) { // lista de [parâmetros, retorno, função(obj, args, linha)]
@@ -276,7 +308,7 @@ function doObjeto(t, nome, lang, texto) { // lista de [parâmetros, retorno, fun
     [j ? 'charAt' : '-']: [[[I], C, (s, [i], l) => naPosicao(s, i, l)]],
     [j ? 'length' : '-l']: [[[], I, s => s.length]],
     [j ? 'equals' : 'Equals']: [[[S], B, (s, [o]) => s === o]],
-    equalsIgnoreCase: j && [[[S], B, (s, [o]) => s.toLowerCase() === o.toLowerCase()]],
+    equalsIgnoreCase: j && [[[S], B, (s, [o]) => s.toLowerCase() === o?.toLowerCase()]],
     isEmpty: j && [[[], B, s => !s.length]], isBlank: j && [[[], B, s => !s.trim()]],
     [j ? 'toUpperCase' : 'ToUpper']: [[[], S, s => s.toUpperCase()]], [j ? 'toLowerCase' : 'ToLower']: [[[], S, s => s.toLowerCase()]],
     [j ? 'trim' : 'Trim']: [[[], S, s => s.trim()]],
@@ -284,13 +316,13 @@ function doObjeto(t, nome, lang, texto) { // lista de [parâmetros, retorno, fun
     [j ? 'contains' : 'Contains']: [[[S], B, (s, [o]) => s.includes(o)], ...(j ? [] : [[[C], B, (s, [c]) => s.includes(letra(c))]])],
     [j ? 'indexOf' : 'IndexOf']: [[[S], I, (s, [o]) => s.indexOf(o)], [[C], I, (s, [c]) => s.indexOf(letra(c))]],
     [j ? 'startsWith' : 'StartsWith']: [[[S], B, (s, [o]) => s.startsWith(o)]], [j ? 'endsWith' : 'EndsWith']: [[[S], B, (s, [o]) => s.endsWith(o)]],
-    [j ? 'replace' : 'Replace']: [[[S, S], S, (s, [a, b]) => s.replaceAll(a, b)], [[C, C], S, (s, [a, b]) => s.replaceAll(letra(a), letra(b))]],
-    [j ? 'split' : 'Split']: [[[S], S + '[]', (s, [x]) => s.split(x)], ...(j ? [] : [[[C], S + '[]', (s, [x]) => s.split(letra(x))]])],
+    [j ? 'replace' : 'Replace']: [[[S, S], S, (s, [a, b], l) => troca(s, a, b ?? '', l)], [[C, C], S, (s, [a, b]) => s.replaceAll(letra(a), letra(b))]],
+    [j ? 'split' : 'Split']: [[[S], S + '[]', (s, [x], l) => (j ? divide(s, x, l) : s.split(x))], ...(j ? [] : [[[C], S + '[]', (s, [x]) => s.split(letra(x))]])],
     repeat: j && [[[I], S, (s, [n], l) => { if (n < 0 || n * s.length > 1e6) quebra('Quantidade de repetições inválida.', l); return s.repeat(n); }]],
   }[nome];
   if (t === 'Exception') return { getMessage: j && [[[], S, e => e.msg]] }[nome];
   if (t === 'StringBuilder') return {
-    [j ? 'append' : 'Append']: [S, C, I, D, B].map(x => [[x], t, (b, [v]) => { b.s += texto(x)(v); return b; }]),
+    [j ? 'append' : 'Append']: [S, C, I, D, B].map(x => [[x], t, (b, [v], l) => { b.s += texto(x)(v); if (b.s.length > LIMITE) grande(l); return b; }]),
     [j ? 'toString' : 'ToString']: [[[], S, b => b.s]], [j ? 'length' : '-']: [[[], I, b => b.s.length]],
     reverse: j && [[[], t, b => { b.s = [...b.s].reverse().join(''); return b; }]],
   }[nome];
@@ -307,7 +339,7 @@ function doObjeto(t, nome, lang, texto) { // lista de [parâmetros, retorno, fun
       put: [[[k, x], x, (m, [c, v]) => { const a = m.get(c) ?? null; m.set(c, v); return a; }]],
       get: [[[k], x, (m, [c], l) => (m.has(c) ? m.get(c) : quebra(`A chave ${texto(k)(c)} não está no mapa. Confira antes com containsKey.`, l))]],
       getOrDefault: [[[k, x], x, (m, [c, v]) => (m.has(c) ? m.get(c) : v)]], containsKey: tem,
-      size: [[[], I, m => m.size]], isEmpty: [[[], B, m => !m.size]], keySet: [[[], `List<${k}>`, m => [...m.keys()]]], values: [[[], `List<${x}>`, m => [...m.values()]]],
+      size: [[[], I, m => m.size]], isEmpty: [[[], B, m => !m.size]], keySet: [[[], `List<${k}>`, m => emOrdem(m, k, j).map(p => p[0])]], values: [[[], `List<${x}>`, m => emOrdem(m, k, j).map(p => p[1])]],
     }[nome] : { ContainsKey: tem, GetValueOrDefault: [[[k, x], x, (m, [c, v]) => (m.has(c) ? m.get(c) : v)]],
       Add: [[[k, x], 'void', (m, [c, v], l) => { if (m.has(c)) quebra(`A chave ${texto(k)(c)} já existe. Use mapa[chave] = valor.`, l); m.set(c, v); }]] }[nome];
   }
@@ -335,7 +367,7 @@ function daClasse(classe, nome, lang, texto) {
     [j ? 'toUpperCase' : 'toUpper']: [[[C], C, (_, [c]) => letra(c).toUpperCase().charCodeAt(0)]], [j ? 'toLowerCase' : 'toLower']: [[[C], C, (_, [c]) => letra(c).toLowerCase().charCodeAt(0)]],
     [j ? 'getNumericValue' : '-']: [[[C], I, (_, [c]) => (ehDigito(c) ? c - 48 : -1)]],
   }[n];
-  if (classe === (j ? 'Integer' : 'int') && n === (j ? 'parseInt' : 'parse')) return [[[S], I, (_, [s], l) => inteiro(s, l)]];
+  if (classe === (j ? 'Integer' : 'int') && n === (j ? 'parseInt' : 'parse')) return [[[S], I, (_, [s], l) => inteiro(s, l, j)]];
   if (j && classe === S && n === 'valueOf') return [C, I, D, B].map(x => [[x], S, (_, [v]) => texto(x)(v)]);
   if (!j && (classe === 'string' || classe === S) && n === 'isNullOrEmpty') return [[[S], B, (_, [s]) => !s]];
   return null;
@@ -345,12 +377,14 @@ function daClasse(classe, nome, lang, texto) {
 export function compila(codigo, lang, limite = 2e6) {
   const { metodos, soltos, classes } = monta(codigo, lang), j = lang === 'java', tipos = new Map();
   const mostra = t => nomeTipo(t, lang), tabela = new Map();
-  let passos = 0, fundo = 0, saida = [];
-  const tique = l => { if (++passos > limite) quebra('O programa não terminou. Confira se a repetição tem como acabar.', l, 'fatal'); };
+  let passos = 0, fundo = 0, saida = [], ultima = 1;
+  // criar vetores e textos grandes também gasta passos: sem isso, um laço com eles congelaria a página
+  const tique = (l, custo = 1) => { ultima = l; if ((passos += custo) > limite) quebra('O programa não terminou. Confira se a repetição tem como acabar.', l, 'fatal'); };
 
   const real = v => {
     if (!Number.isFinite(v)) return Number.isNaN(v) ? 'NaN' : j ? (v > 0 ? 'Infinity' : '-Infinity') : v > 0 ? '∞' : '-∞';
-    if (!j) return String(v);
+    if (Object.is(v, -0)) return j ? '-0.0' : '-0';
+    if (!j) { const [m, e] = v.toExponential().split('e'), n = Number(e); return v && (n >= 17 || n < -4) ? `${m}E${n < 0 ? '-' : '+'}${String(Math.abs(n)).padStart(2, '0')}` : String(v); }
     const a = Math.abs(v);
     if (a && (a >= 1e7 || a < 1e-3)) { let [m, e] = v.toExponential().split('e'); if (!m.includes('.')) m += '.0'; return `${m}E${Number(e)}`; }
     return Number.isInteger(v) ? v.toFixed(1) : String(v);
@@ -362,7 +396,7 @@ export function compila(codigo, lang, limite = 2e6) {
     if (t === B) return j ? String(v) : v ? 'True' : 'False';
     if (t === 'StringBuilder') return v.s;
     if (ehLista(t) && j) return `[${v.map(texto(daLista(t))).join(', ')}]`;
-    if (ehMapa(t) && j) return `{${[...v].map(([a, b]) => `${texto(doMapa(t)[0])(a)}=${texto(doMapa(t)[1])(b)}`).join(', ')}}`;
+    if (ehMapa(t) && j) return `{${emOrdem(v, doMapa(t)[0], j).map(([a, b]) => `${texto(doMapa(t)[0])(a)}=${texto(doMapa(t)[1])(b)}`).join(', ')}}`;
     return String(v);
   };
 
@@ -374,6 +408,7 @@ export function compila(codigo, lang, limite = 2e6) {
   }
   function converte(e, para, linha) { // e = { t, f }
     const de = e.t;
+    if (e.longo && para === I) falha('Em Java, Math.round devolve long, que não cabe em um int. Use (int) na frente.', linha);
     if (de === para || para === 'var') return e.f;
     if (de === 'null' && !PRIMITIVOS.has(para)) return e.f;
     if ((de === 'int' || de === 'char') && para === 'double') return e.f;
@@ -403,7 +438,7 @@ export function compila(codigo, lang, limite = 2e6) {
     if (t === 'Exception') return v.msg;
     if (t === 'StringBuilder') return texto(t) ? JSON.stringify(String(texto(t)(v))) : '';
     if (ehVetor(t) || ehLista(t)) return `[${v.map(x => valor(x, ehVetor(t) ? doVetor(t) : daLista(t), fundura + 1)).join(', ')}]`;
-    if (ehMapa(t)) return `{${[...v].map(([a, b]) => `${valor(a, doMapa(t)[0])}: ${valor(b, doMapa(t)[1], fundura + 1)}`).join(', ')}}`;
+    if (ehMapa(t)) return `{${emOrdem(v, doMapa(t)[0], j).map(([a, b]) => `${valor(a, doMapa(t)[0])}: ${valor(b, doMapa(t)[1], fundura + 1)}`).join(', ')}}`;
     if (tipos.has(t)) return fundura > 1 ? t : `${t}(${[...tipos.get(t).mapa.values()].map(k => `${k.nome}: ${valor(v.c[k.nome], k.t, fundura + 1)}`).join(', ')})`;
     return t === B ? String(v) : texto(t)(v);
   }
@@ -438,8 +473,9 @@ export function compila(codigo, lang, limite = 2e6) {
       if (e.k === 'var' && !acha(e.nome) && proprio(e.nome)) { const k = proprio(e.nome), n = e.nome; podeMudar(k, e.linha); return { t: k.t, abre: q => ({ le: () => q.eu.c[n], poe: x => (q.eu.c[n] = x) }) }; }
       if (e.k === 'var') {
         const v = acha(e.nome); if (!v) falha(`Não encontrei a variável ${e.nome}.`, e.linha);
+        const outro = `${e.nome} é ${j ? 'final' : 'const'}: não pode receber outro valor.`; if (v.fim && v.valor) falha(outro, e.linha);
         if (v.fixo) falha(`Em C#, a variável do foreach (${e.nome}) não pode receber outro valor.`, e.linha);
-        return { t: v.t, abre: q => ({ le: () => lido(q, v, e), poe: x => (q[v.i] = x) }) };
+        return { t: v.t, abre: q => ({ le: () => lido(q, v, e), poe: x => { if (v.fim && q[v.i] !== undefined) quebra(outro, e.linha); return (q[v.i] = x); } }) };
       }
       if (e.k !== 'indice') falha('Só dá para mudar uma variável ou posição.', e.linha);
       const o = expr(e.obj), l = e.linha;
@@ -466,7 +502,8 @@ export function compila(codigo, lang, limite = 2e6) {
       const d = a.t === D || b.t === D, g = conta(op, l)[+d];
       return { t: d ? D : I, f: q => g(a.f(q), b.f(q)) };
     }
-    const junta = (a, b, l) => (a.length + b.length > 1e6 ? quebra('O texto ficou grande demais.', l) : a + b);
+    const molda = (x, t) => (t === D ? x : Math.max(-2147483648, Math.min(2147483647, Math.trunc(x))) & (t === C ? 0xffff : -1));
+    const junta = (a, b, l) => (a.length + b.length > LIMITE ? grande(l) : a + b);
 
     function expr(e, alvo) {
       const l = e.linha;
@@ -481,7 +518,7 @@ export function compila(codigo, lang, limite = 2e6) {
         case 'bin': return binario(e);
         case 'un': { const a = expr(e.a); if (e.op === '!') { const f = converte(a, B, l); return { t: B, f: q => !f(q) }; } if (!numero(a.t)) falha(`Não dá para usar - em ${mostra(a.t)}.`, l); return a.t === D ? { t: D, f: q => -a.f(q) } : { t: I, f: q => -a.f(q) | 0 }; }
         case 'cond': { const c = converte(expr(e.c), B, l), a = expr(e.a, alvo), b = expr(e.b, alvo), t = cabe(a.t, b.t) ? b.t : cabe(b.t, a.t) ? a.t : falha('Os dois lados do ? : precisam ter o mesmo tipo.', l); return { t, f: q => (c(q) ? a.f(q) : b.f(q)) }; }
-        case 'molde': { const a = expr(e.a); if (!numero(a.t)) falha(`Não dá para transformar ${mostra(a.t)} em ${e.t} assim.`, l); return { t: e.t, f: e.t === D ? a.f : q => Math.max(-2147483648, Math.min(2147483647, Math.trunc(a.f(q)))) & (e.t === C ? 0xffff : -1) }; }
+        case 'molde': { const a = expr(e.a); if (!numero(a.t)) falha(`Não dá para transformar ${mostra(a.t)} em ${e.t} assim.`, l); return { t: e.t, f: q => molda(a.f(q), e.t) }; }
         case 'indice': {
           const o = expr(e.obj);
           if (o.t === S && !j) { const x = converte(expr(e.x), I, l); return { t: C, f: q => naPosicao(o.f(q), x(q), l) }; }
@@ -495,13 +532,13 @@ export function compila(codigo, lang, limite = 2e6) {
           if (!numero(g.t) || !numero(v.t)) falha(`Não dá para usar ${e.op}= entre ${mostra(g.t)} e ${mostra(v.t)}.`, l);
           if (!j && g.t !== D && v.t === D) converte(v, I, l);
           const d = g.t === D || v.t === D, h = conta(e.op, l)[+d];
-          return { t: g.t, f: q => { const x = g.abre(q), r = h(x.le(), v.f(q)); return x.poe(g.t === D ? r : r | 0); } };
+          return { t: g.t, f: q => { const x = g.abre(q), r = h(x.le(), v.f(q)); return x.poe(molda(r, g.t)); } };
         }
-        case 'inc': { const g = lugar(e.alvo); if (!numero(g.t)) falha(`Não dá para somar 1 em ${mostra(g.t)}.`, l); return { t: g.t, f: q => { const x = g.abre(q), a = x.le(), b = g.t === D ? a + e.d : (a + e.d) | 0; x.poe(b); return e.pre ? b : a; } }; }
+        case 'inc': { const g = lugar(e.alvo); if (!numero(g.t)) falha(`Não dá para somar 1 em ${mostra(g.t)}.`, l); return { t: g.t, f: q => { const x = g.abre(q), a = x.le(), b = g.t === D ? a + e.d : g.t === C ? (a + e.d) & 0xffff : (a + e.d) | 0; x.poe(b); return e.pre ? b : a; } }; }
         case 'chaves': { if (!alvo || !ehVetor(alvo)) falha('Use chaves só para criar um vetor, como int[] notas = {7, 9}.', l); return expr({ ...e, k: 'vetor', t: alvo }); }
         case 'vetor': {
           const t = doVetor(e.t);
-          if (e.n) { const n = converte(expr(e.n), I, l), z = t === B ? false : numero(t) ? 0 : null; return { t: e.t, f: q => { const k = n(q); if (k < 0 || k > 1e6) quebra('Tamanho de vetor inválido.', l); return Array(k).fill(z); } }; }
+          if (e.n) { const n = converte(expr(e.n), I, l), z = t === B ? false : numero(t) ? 0 : null; return { t: e.t, f: q => { const k = n(q); if (k < 0 || k > 1e6) quebra('Tamanho de vetor inválido.', l); tique(l, k / 100); return Array(k).fill(z); } }; }
           const fs = e.itens.map(x => converte(expr(x, t), t, x.linha)); return { t: e.t, f: q => fs.map(f => f(q)) };
         }
         case 'novo': {
@@ -545,7 +582,7 @@ export function compila(codigo, lang, limite = 2e6) {
       }
       if (o.k === 'var' && !acha(o.nome) && !proprio(o.nome)) {
         const op = daClasse(o.nome, e.nome, lang, texto);
-        if (Array.isArray(op)) { const [[, t, g], fs] = escolhe(op, args(), l, `${o.nome}.${e.nome}`); return { t, f: q => g(null, fs.map(f => f(q)), l) }; }
+        if (Array.isArray(op)) { const [[, t, g], fs] = escolhe(op, args(), l, `${o.nome}.${e.nome}`); return { t, f: q => g(null, fs.map(f => f(q)), l), longo: j && o.nome === 'Math' && e.nome === 'round' }; }
         if (tipos.has(o.nome)) falha(`${o.nome} é uma classe. Crie um objeto com new ${o.nome}(...) e use a variável.`, l);
         if (/^\p{Lu}/u.test(o.nome) || ['char', 'int', 'string'].includes(o.nome)) falha(`Não conheço ${o.nome}.${e.nome} neste curso. Confira a escrita.`, l);
       }
@@ -560,13 +597,19 @@ export function compila(codigo, lang, limite = 2e6) {
       const op = !e.nome.startsWith('-') && doObjeto(a.t, e.nome, lang, texto);
       if (!Array.isArray(op)) falha(`${mostra(a.t)} não tem o método ${e.nome}.`, l);
       const [[, t, g], fs] = escolhe(op, args(), l, e.nome);
-      return { t, f: q => { const v = a.f(q); return v == null ? quebra('A variável está nula (null).', l, 'nulo') : g(v, fs.map(f => f(q)), l); } };
+      return { t, f: q => { const v = a.f(q); return v == null ? quebra('A variável está nula (null).', l, 'nulo') : pronto(g, v, fs.map(f => f(q)), l, a.t === S && !/^(equals|Replace$)/i.test(e.nome)); } };
+    }
+    // método pronto da linguagem: texto nulo quebra, como na linguagem, e resultado grande gasta passos
+    function pronto(g, v, args, l, exige) {
+      if (exige && args.includes(null)) quebra('O valor entre parênteses está nulo (null).', l, 'nulo');
+      const r = g(v, args, l); if (r?.length > 100) tique(l, r.length / 100);
+      return r;
     }
 
     /* comandos devolvem 0 (segue), 1 (break), 2 (continue) ou 3 (return) */
     let laco = 0;
     const emLaco = g => { laco++; const r = g(); laco--; return r; };
-    function bloco(itens) { return dentro(() => { const fs = itens.map(cmd), f = q => { for (let i = 0; i < fs.length; i++) { const r = fs[i](q); if (r) return r; } return 0; }; f.vis = visiveis(); return f; }); }
+    function bloco(itens) { return dentro(() => { const fs = itens.map((c, i) => { if (j && i && (!segue(itens[i - 1]) || ['para_ja', 'segue'].includes(itens[i - 1].k))) falha('O programa nunca chega a esta linha. O Java não aceita código assim.', c.linha); return cmd(c); }), f = q => { for (let i = 0; i < fs.length; i++) { const r = fs[i](q); if (r) return r; } return 0; }; f.vis = visiveis(); return f; }); }
     const corpo = c => dentro(() => { if (c.k === 'decl') falha('Coloque chaves { } em volta desta linha.', c.linha); return cmd(c); });
     const gira = (c, a, passo, l, depois, vis = visiveis()) => q => { let primeiro = depois; for (;;) { tique(l); if (!primeiro) anota(l, q, vis, m); if (!primeiro && !c(q)) return 0; primeiro = false; const r = a(q); if (r === 1) return 0; if (r === 3) return 3; passo?.(q); } };
     function cmd(c) {
@@ -580,10 +623,10 @@ export function compila(codigo, lang, limite = 2e6) {
         case 'decl': {
           const fs = c.itens.map(d => {
             if (c.t === 'void') falha('Uma variável não pode ser void.', l);
-            if (!d.val) { if (c.t === 'var') falha('Com var, é preciso dar um valor na mesma linha.', l); const v = nova(d.nome, c.t, l); return q => { q[v.i] = undefined; }; }
+            if (!d.val) { if (c.t === 'var') falha('Com var, é preciso dar um valor na mesma linha.', l); if (c.fixo && !j) falha('Um const precisa receber o valor na mesma linha.', l); const v = nova(d.nome, c.t, l); v.fim = c.fixo; return q => { q[v.i] = undefined; }; }
             const e = expr(d.val, c.t === 'var' ? undefined : c.t), g = converte(e, c.t, l);
             if (c.t === 'var' && (e.t === 'null' || e.t === 'void')) falha('Com var, o valor precisa ter um tipo.', l);
-            const v = nova(d.nome, c.t === 'var' ? e.t : c.t, l); return q => { q[v.i] = g(q); };
+            const v = nova(d.nome, c.t === 'var' ? e.t : c.t, l); v.fim = c.fixo; v.valor = true; return q => { q[v.i] = g(q); };
           });
           return q => { for (const g of fs) g(q); return 0; };
         }
@@ -613,6 +656,8 @@ export function compila(codigo, lang, limite = 2e6) {
           return q => { const msg = g(q), x = new ErroDeCodigo(`${c.nome}: ${msg}`, l, true); x.exc = c.nome; x.msg = msg; throw x; };
         }
         case 'tenta': {
+          const filha = (n, de) => { for (; n; n = EXCECOES[lang][n]) if (n === de) return true; return false; };
+          c.cs.forEach((k, i) => { const antes = c.cs.slice(0, i).find(x => filha(k.t, x.t)); if (antes) falha(`Este catch nunca é usado: o de ${antes.t}, acima, já trata ${k.t}. Deixe o mais específico primeiro.`, k.linha); });
           const a = cmd(c.a), cs = c.cs.map(k => { if (!Object.hasOwn(EXCECOES[lang], k.t)) falha(`Não conheço a exceção ${k.t} neste curso.`, k.linha); return dentro(() => { const v = k.v && nova(k.v, 'Exception', k.linha); return { t: k.t, v, f: cmd(k.corpo) }; }); });
           return q => {
             const antes = fundo;
@@ -636,18 +681,20 @@ export function compila(codigo, lang, limite = 2e6) {
     if (m.t !== 'void' && segue(m.corpo)) falha(`Nem todo caminho de ${m.nome} devolve um valor. Falta um return.`, m.linha);
   }
   const sempre = c => !c || (c.k === 'lit' && c.v === true);
-  const temBreak = c => !!c && (c.k === 'para_ja' || (c.k === 'bloco' && c.itens.some(temBreak)) || (c.k === 'se' && (temBreak(c.a) || temBreak(c.b))) || (c.k === 'tenta' && (temBreak(c.a) || c.cs.some(k => temBreak(k.corpo)))));
+  const temSaida = (c, k) => !!c && (c.k === k || (c.k === 'bloco' && c.itens.some(x => temSaida(x, k))) || (c.k === 'se' && (temSaida(c.a, k) || temSaida(c.b, k))) || (c.k === 'tenta' && (temSaida(c.a, k) || c.cs.some(x => temSaida(x.corpo, k)))));
+  const temBreak = c => temSaida(c, 'para_ja');
   function segue(c) { // o comando pode terminar sem return?
     if (c.k === 'volta' || c.k === 'lanca') return false;
     if (c.k === 'tenta') return segue(c.a) || c.cs.some(k => segue(k.corpo));
     if (c.k === 'bloco') return c.itens.every(segue);
     if (c.k === 'se') return !c.b || segue(c.a) || segue(c.b);
     if (c.k === 'enquanto' || c.k === 'para') return !sempre(c.c) || temBreak(c.a);
+    if (c.k === 'faca') return temBreak(c.a) || (!sempre(c.c) && (segue(c.a) || temSaida(c.a, 'segue')));
     return true;
   }
   function executa(m, args, l, eu) {
     tique(l);
-    if (++fundo > 800) { fundo = 0; quebra(`${m.nome} chamou a si mesmo sem parar.`, l, 'fatal'); }
+    if (++fundo > 800) { fundo = 0; quebra(`${m.nome} chamou a si mesmo sem parar: passou de 800 chamadas, o limite deste curso.`, l, 'fatal'); }
     const q = [...args]; q.r = undefined; q.eu = eu; m.f(q); if (m === principal) anota(0, q, m.f.vis, m); fundo--; return q.r;
   }
 
@@ -667,6 +714,8 @@ export function compila(codigo, lang, limite = 2e6) {
   const entra = (v, t) => (t === C ? v.charCodeAt(0) : ehVetor(t) ? v.map(x => entra(x, doVetor(t))) : ehLista(t) ? v.map(x => entra(x, daLista(t))) : v);
   const sai = (v, t) => (v == null ? null : t === C ? letra(v) : ehVetor(t) ? v.map(x => sai(x, doVetor(t))) : ehLista(t) ? v.map(x => sai(x, daLista(t))) : ehMapa(t) ? Object.fromEntries([...v].map(([a, b]) => [sai(a, doMapa(t)[0]), sai(b, doMapa(t)[1])])) : v);
   const zera = () => { passos = fundo = 0; saida = []; };
+  // o navegador também tem limites de pilha e de memória: eles viram um erro explicado, e não uma tela muda
+  const protege = g => { try { return g(); } catch (e) { if (!(e instanceof RangeError)) throw e; return quebra(/stack/i.test(e.message) ? 'O programa chamou métodos demais, um dentro do outro. Confira se a repetição tem como parar.' : 'O programa usou memória demais.', ultima, 'fatal'); } };
   return {
     // grava(() => prog.roda()) devolve os passos, o que foi mostrado e o erro, se houve
     grava(acao) {
@@ -675,12 +724,12 @@ export function compila(codigo, lang, limite = 2e6) {
       const g = gravando; gravando = null; return { ...g, erro: g.cortado ? null : erro };
     },
     metodos: metodos.map(m => ({ nome: m.nome, t: m.t, ps: m.ps })),
-    roda() { zera(); try { executa(principal, [], 1); } catch (e) { e.saida = saida.join(''); throw e; } return saida.join(''); },
+    roda() { zera(); try { protege(() => executa(principal, [], 1)); } catch (e) { e.saida = saida.join(''); throw e; } return saida.join(''); },
     chama(nome, args, ps, t) {
       const m = tabela.get(nome);
       if (!m) falha(`Os testes procuram o método ${nome}, e ele não está no código. Mantenha esse nome.`, 1);
       if (m.ps.length !== ps.length || m.ps.some((p, i) => p.t !== ps[i]) || m.t !== t) falha(`Mantenha a primeira linha de ${nome} como estava: ela recebe ${ps.map(mostra).join(', ')} e devolve ${mostra(t)}.`, m.linha);
-      zera(); const v = sai(executa(m, args.map((a, i) => entra(a, ps[i])), m.linha), t);
+      zera(); const v = sai(protege(() => executa(m, args.map((a, i) => entra(a, ps[i])), m.linha)), t);
       return { valor: v, saida: saida.join('') };
     },
   };
