@@ -9,6 +9,7 @@ import { compila, nomeTipo } from '../fonte/programar/motor.js';
 import { AULAS, EXERCICIOS } from '../fonte/programar/aulas.js';
 import { MODELOS } from '../fonte/programar/treino.js';
 import { paraCs } from '../fonte/programar/traduz.js';
+import { REGRAS } from './regras.js';
 
 const lang = process.argv[2], j = lang === 'java';
 if (!['java', 'cs'].includes(lang)) throw Error('Diga java ou cs');
@@ -26,6 +27,7 @@ const embrulha = (x, t) => (t.endsWith('[]') ? (j ? `Arrays.stream(${x}).mapToOb
 
 const programas = [];
 const programa = (nome, codigo) => programas.push({ nome, codigo, esperado: compila(codigo, lang).roda() });
+for (const [nome, codigo] of REGRAS[lang]) programa(`regra: ${nome}`, codigo);
 for (const a of AULAS) programa(`exemplo ${a.n}`, a.exemplo[lang]);
 for (const e of EXERCICIOS) {
   if (e.tipo === 'preveja') { programa(e.id, e.cod[lang]); continue; }

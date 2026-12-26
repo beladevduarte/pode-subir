@@ -9,7 +9,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: ["npm test", "node testes/compiladores.mjs java", "node testes/compiladores.mjs cs"]
+        # o último confere se o pacote publicado foi gerado a partir do código atual
+        parte: ["npm test", "node testes/compiladores.mjs java", "node testes/compiladores.mjs cs", "npm run build && git diff --exit-code --stat"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

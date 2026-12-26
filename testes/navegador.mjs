@@ -111,7 +111,17 @@ async function telas(p) { // telas que as outras fotos não pegam
   await vai(p, '#/'); await espera(700); await foto('claro'); await p.click('#tema');
   await vai(p, '#/trilha/java'); await espera(1500); await foto('trilha'); await vai(p, '#/caderno'); await foto('caderno');
 }
+async function abas(p) { // duas abas abertas: o que uma salva não pode apagar o que a outra salvou
+  const q = await p.browserContext().newPage(); await q.goto(base, { waitUntil: 'load' });
+  const passa = async (x, f) => { await vai(x, `#/fase/${f.trilha.id}/${f.n}`); await clica(x, f.palavras.sim); await espera(200); };
+  const boas = TODAS.filter(f => f.boa).slice(0, 2); await passa(p, boas[0]); await passa(q, boas[1]);
+  const salvas = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ps-notas'))));
+  if (salvas.length !== 2) problemas.push(`abas: ficou só ${salvas}`);
+  await p.goto(base + '#1invalido', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' });
+  if (!(await p.$eval('#nivel', e => e.textContent)).includes('200 pontos')) problemas.push('endereço com # desconhecido quebrou a página');
+}
 const tarefas = {
+  abas: async () => abas(await pagina(1280, 800, false, false)),
   telas: async () => telas(await pagina(1440, 900, false, true)),
   capa: async () => { const p = await pagina(1200, 630, false, true); await espera(2000); await p.screenshot({ path: join(process.argv.includes('--capa') ? raiz : pasta, 'capa.png') }); },
   joga: async () => joga(await pagina(1280, 800, false, false)),

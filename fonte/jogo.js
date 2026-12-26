@@ -114,7 +114,7 @@ function revisao(f) {
     const nota = notaRevisao(f, { aprovou, marcas: [...marcas], motivo, pistas: abertas.size });
     const diario = [p.evento, f.depois];
     if (aprovou && f.boa) { resultado(f, { nota, bom: true, ate: 'subiu', titulo: 'Tudo certo', resumo: 'Você confiou no que merecia confiança.', diario }); }
-    else if (aprovou) { resultado(f, { nota, bom: false, ate: 'quebra', titulo: p.passou || 'Passou, e deu problema', resumo: `O problema: ${f.opcoes[0].charAt(0).toLowerCase() + f.opcoes[0].slice(1)}.`, diario }); }
+    else if (aprovou) { resultado(f, { nota, bom: false, ate: 'quebra', titulo: p.passou || 'Passou, e deu problema', resumo: `O problema: ${esc(f.opcoes[0].charAt(0).toLowerCase() + f.opcoes[0].slice(1))}.`, diario }); }
     else if (f.boa) { resultado(f, { nota, bom: false, ate: 'barrou', titulo: 'Era seguro', resumo: 'Você barrou algo correto. Segurar tudo também tem custo.', diario: null }); }
     else {
       const achou = [...marcas].some(m => f.alvos.includes(m)), sabia = motivo === f.opcoes[0];
@@ -230,7 +230,7 @@ function abre() {
   document.title = interna ? `${aprende ? aprende[0] : f ? f.t : t ? t.nome : 'Caderno'} | Pode Subir?` : TITULO;
   if (!interna) {
     app.innerHTML = ''; progressoCasa();
-    const alvo = location.hash.length > 1 && !location.hash.includes('/') ? $(location.hash) : null;
+    const alvo = location.hash.length > 1 && !location.hash.includes('/') ? document.getElementById(location.hash.slice(1)) : null;
     if (alvo) alvo.scrollIntoView(); else scrollTo({ top: 0, behavior: 'instant' });
     return;
   }
@@ -249,4 +249,9 @@ function progressoCasa() {
 }
 for (const s of $$('.setor')) { const t = TRILHAS.find(x => x.id === s.dataset.t); s.style.cssText = cores(t); s.insertAdjacentHTML('afterbegin', icone(t.id)); }
 addEventListener('hashchange', abre);
+// outra aba salvou: sem reler, esta gravaria por cima e apagaria o progresso feito lá
+addEventListener('storage', e => {
+  if (e.key && !['ps-notas', 'ps-curso', 'ps-codigo'].includes(e.key)) return;
+  notas = guarda.ler('notas') || {}; curso.recarrega(); pintaNivel(); if (!casa.hidden) progressoCasa();
+});
 abre(); pintaNivel();
